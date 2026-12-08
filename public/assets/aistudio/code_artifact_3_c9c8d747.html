@@ -1,0 +1,4343 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>РУССКАЯ РУЛЕТКА — Подпольный стол</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #09080a;
+      --panel-bg: rgba(18, 15, 16, 0.92);
+      --panel-border: rgba(212, 163, 89, 0.28);
+      --gold: #d9a75a;
+      --gold-bright: #f2c97d;
+      --crimson: #c2352b;
+      --crimson-bright: #e8483c;
+      --smoke: #a8a29e;
+      --text-main: #ede6dc;
+      --text-muted: #9a9086;
+      --green-felt: #172a22;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Основная обёртка приложения */
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(circle at 50% 25%, #1d1715 0%, #0a090b 75%);
+    }
+
+    /* Верхняя панель HUD */
+    #top-hud {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: linear-gradient(180deg, rgba(10, 9, 11, 0.96) 0%, rgba(16, 13, 14, 0.85) 100%);
+      border-bottom: 1px solid var(--panel-border);
+      z-index: 20;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(217, 167, 90, 0.22);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .hud-pill.turn-player {
+      border-color: rgba(242, 201, 125, 0.7);
+      background: rgba(217, 167, 90, 0.14);
+      color: var(--gold-bright);
+      box-shadow: 0 0 14px rgba(217, 167, 90, 0.18);
+    }
+
+    .hud-pill.turn-npc {
+      border-color: rgba(194, 53, 43, 0.55);
+      background: rgba(194, 53, 43, 0.14);
+      color: #f3a19b;
+    }
+
+    .hud-hp {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: #f2685e;
+    }
+
+    .hud-icon-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-icon-btn:hover {
+      background: rgba(217, 167, 90, 0.18);
+      border-color: var(--gold);
+      color: var(--gold-bright);
+    }
+
+    /* Контейнер холста */
+    #canvas-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+      cursor: default;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Всплывающие атмосферные тосты / уведомления */
+    #toast-layer {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      width: min(92%, 560px);
+    }
+
+    .toast-msg {
+      padding: 9px 18px;
+      border-radius: 12px;
+      background: rgba(12, 10, 12, 0.88);
+      border: 1px solid rgba(217, 167, 90, 0.45);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 500;
+      text-align: center;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
+      animation: toastIn 0.25s ease-out;
+    }
+
+    .toast-msg.danger {
+      border-color: rgba(232, 72, 60, 0.7);
+      color: #ffd5d1;
+      background: rgba(45, 10, 10, 0.9);
+    }
+
+    .toast-msg.vodka {
+      border-color: rgba(126, 214, 180, 0.55);
+      color: #d6fff0;
+      background: rgba(12, 28, 25, 0.9);
+    }
+
+    .toast-msg.smoke {
+      border-color: rgba(242, 180, 100, 0.55);
+      color: #ffe8c7;
+      background: rgba(28, 20, 14, 0.9);
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Подсказка режима выбора цели */
+    #target-banner {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      background: rgba(150, 28, 22, 0.92);
+      border: 1px solid rgba(255, 150, 140, 0.65);
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #target-banner.visible {
+      display: inline-flex;
+      animation: pulseBorder 1.2s infinite ease-in-out;
+    }
+
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 12px rgba(232, 72, 60, 0.5); }
+      50% { box-shadow: 0 0 24px rgba(232, 72, 60, 0.95); }
+    }
+
+    /* Нижняя панель действий */
+    #controls-dock {
+      flex: 0 0 auto;
+      padding: 10px 14px 12px;
+      background: linear-gradient(0deg, rgba(9, 8, 10, 0.98) 0%, rgba(18, 15, 16, 0.92) 100%);
+      border-top: 1px solid var(--panel-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    .action-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      min-height: 46px;
+      border-radius: 12px;
+      font-family: 'Oswald', 'Inter', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: linear-gradient(180deg, #272223 0%, #171415 100%);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: var(--gold);
+      box-shadow: 0 7px 18px rgba(0, 0, 0, 0.7), 0 0 12px rgba(217, 167, 90, 0.25);
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .btn-self {
+      background: linear-gradient(180deg, #5e221e 0%, #3a1210 100%);
+      border-color: rgba(232, 72, 60, 0.55);
+      color: #ffecea;
+    }
+    .btn-self:hover:not(:disabled) {
+      border-color: #ff776b;
+      box-shadow: 0 7px 20px rgba(194, 53, 43, 0.45);
+    }
+
+    .btn-npc {
+      background: linear-gradient(180deg, #6b4b1e 0%, #3f2b10 100%);
+      border-color: rgba(242, 201, 125, 0.55);
+      color: #fff6e5;
+    }
+    .btn-npc.active-mode {
+      background: linear-gradient(180deg, #b8372c 0%, #731c15 100%);
+      border-color: #ff9a91;
+      box-shadow: 0 0 18px rgba(232, 72, 60, 0.6);
+    }
+
+    .btn-spin {
+      background: linear-gradient(180deg, #2d3238 0%, #1b1e22 100%);
+      border-color: rgba(168, 182, 198, 0.35);
+    }
+
+    .btn-vodka {
+      background: linear-gradient(180deg, #1b3831 0%, #10221e 100%);
+      border-color: rgba(110, 205, 178, 0.4);
+      color: #d9fff4;
+    }
+
+    .btn-smoke {
+      background: linear-gradient(180deg, #3c2b1d 0%, #241910 100%);
+      border-color: rgba(235, 165, 95, 0.4);
+      color: #ffe8cf;
+    }
+
+    .btn-sub {
+      font-family: 'Inter', sans-serif;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      text-transform: none;
+      opacity: 0.78;
+      display: block;
+      margin-top: -2px;
+    }
+
+    .btn-text-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      line-height: 1.15;
+    }
+
+    .dock-divider {
+      width: 1px;
+      height: 30px;
+      background: rgba(255, 255, 255, 0.12);
+      margin: 0 2px;
+    }
+
+    /* Выбор цели на мобильных / кнопках */
+    #npc-quick-targets {
+      display: none;
+      width: 100%;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 2px;
+    }
+    #npc-quick-targets.visible {
+      display: flex;
+    }
+
+    .target-chip {
+      padding: 7px 13px;
+      border-radius: 10px;
+      background: rgba(194, 53, 43, 0.2);
+      border: 1px solid rgba(232, 72, 60, 0.65);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .target-chip:hover {
+      background: rgba(215, 58, 47, 0.55);
+      transform: translateY(-1px);
+    }
+
+    /* Модальные экраны (Лобби, Финал, Правила) */
+    .overlay-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at 50% 20%, rgba(35, 24, 18, 0.88), rgba(6, 5, 7, 0.96));
+      backdrop-filter: blur(8px);
+      overflow-y: auto;
+    }
+
+    .overlay-screen.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 780px;
+      background: linear-gradient(180deg, rgba(24, 20, 21, 0.97) 0%, rgba(13, 11, 12, 0.98) 100%);
+      border: 1px solid rgba(217, 167, 90, 0.36);
+      border-radius: 20px;
+      padding: 24px 26px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      max-height: 94vh;
+      overflow-y: auto;
+    }
+
+    .lobby-header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .lobby-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--gold);
+      border: 1px solid rgba(217, 167, 90, 0.35);
+      background: rgba(217, 167, 90, 0.08);
+      margin-bottom: 8px;
+    }
+
+    .lobby-title {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      margin: 0;
+      color: #f6ead8;
+      text-shadow: 0 4px 24px rgba(194, 53, 43, 0.45);
+    }
+
+    .lobby-sub {
+      margin: 6px 0 0;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .config-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .config-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .config-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .seg-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-main);
+      font-family: 'Oswald', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .seg-btn:hover {
+      border-color: rgba(217, 167, 90, 0.6);
+    }
+
+    .seg-btn.selected {
+      background: linear-gradient(180deg, #b8382e 0%, #7a1f18 100%);
+      border-color: #ff9c94;
+      color: #fff;
+      box-shadow: 0 0 14px rgba(194, 53, 43, 0.45);
+    }
+
+    .npc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .npc-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 14px;
+      padding: 11px 10px;
+      text-align: center;
+      transition: all 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .npc-card.active {
+      border-color: rgba(217, 167, 90, 0.6);
+      background: rgba(217, 167, 90, 0.08);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .npc-card.inactive {
+      opacity: 0.32;
+      filter: grayscale(0.85);
+    }
+
+    .npc-avatar-svg {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 6px;
+      display: block;
+    }
+
+    .npc-card-name {
+      font-family: 'Oswald', sans-serif;
+      font-size: 15px;
+      color: #f4e6d2;
+      margin: 0 0 3px;
+    }
+
+    .npc-card-trait {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.3;
+      margin: 0;
+    }
+
+    .lobby-tips {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+      font-size: 12px;
+      color: #cfc5ba;
+    }
+
+    .tip-item {
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 12px;
+      padding: 10px 11px;
+      line-height: 1.4;
+    }
+
+    .tip-item strong {
+      color: var(--gold-bright);
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .start-btn {
+      width: 100%;
+      padding: 15px 20px;
+      border-radius: 14px;
+      border: 1px solid rgba(242, 201, 125, 0.7);
+      background: linear-gradient(180deg, #c23b30 0%, #801f17 100%);
+      color: #fff7ed;
+      font-family: 'Oswald', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(194, 53, 43, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: transform 0.16s ease, box-shadow 0.2s ease;
+    }
+
+    .start-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 36px rgba(194, 53, 43, 0.65);
+    }
+
+    /* Финальный экран */
+    .end-card {
+      max-width: 480px;
+      text-align: center;
+    }
+
+    .end-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 18px 0 22px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .stat-val {
+      font-family: 'Oswald', sans-serif;
+      font-size: 24px;
+      color: var(--gold-bright);
+      display: block;
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    /* Адаптив */
+    @media (max-width: 760px) {
+      .config-row {
+        grid-template-columns: 1fr;
+      }
+      .npc-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .lobby-tips {
+        grid-template-columns: 1fr;
+      }
+      .action-btn {
+        padding: 9px 12px;
+        font-size: 13px;
+        min-height: 42px;
+      }
+      .btn-sub {
+        display: none;
+      }
+      .dock-divider {
+        display: none;
+      }
+      #top-hud {
+        padding: 6px 10px;
+      }
+      .hud-pill {
+        font-size: 11px;
+        padding: 4px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Верхняя панель статуса -->
+    <header id="top-hud">
+      <div class="hud-group">
+        <div class="hud-pill" id="hud-round">Раунд 1</div>
+        <div class="hud-pill" id="hud-ammo">Патронов: 1 / 6</div>
+        <div class="hud-pill turn-player" id="hud-turn">Ваш ход</div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill" id="hud-player-hp">
+          <span>Вы:</span>
+          <span class="hud-hp" id="hud-hp-hearts">♥♥♥</span>
+        </div>
+        <div class="hud-pill" id="hud-drunk" style="display:none;">🥃 Пьянство: 0/5</div>
+        <div class="hud-pill" id="hud-calm" style="display:none;">🚬 Спокойствие</div>
+        <button class="hud-icon-btn" id="btn-sound" title="Включить/выключить звук">🔊 Звук</button>
+        <button class="hud-icon-btn" id="btn-lobby" title="В лобби">⚙ Стол</button>
+      </div>
+    </header>
+
+    <!-- Главная игровая сцена на Canvas -->
+    <main id="canvas-wrap">
+      <canvas id="game-canvas"></canvas>
+      <div id="toast-layer"></div>
+      <div id="target-banner">
+        <span>🎯 Выберите соперника за столом (кликните по NPC или кнопке ниже)</span>
+        <button class="hud-icon-btn" id="btn-cancel-target" style="padding:3px 9px;font-size:11px;">Отмена</button>
+      </div>
+    </main>
+
+    <!-- Нижняя панель управления -->
+    <footer id="controls-dock">
+      <button class="action-btn btn-self" id="btn-shoot-self" title="Выстрелить в себя. Если холостой — получите дополнительный ход!">
+        <span>🔫</span>
+        <span class="btn-text-col">
+          <span>В себя</span>
+          <span class="btn-sub">Холостой = доп. ход</span>
+        </span>
+      </button>
+
+      <button class="action-btn btn-npc" id="btn-shoot-npc" title="Выбрать соперника за столом и выстрелить в него">
+        <span>🎯</span>
+        <span class="btn-text-col">
+          <span>В соперника</span>
+          <span class="btn-sub">Выбор цели за столом</span>
+        </span>
+      </button>
+
+      <button class="action-btn btn-spin" id="btn-spin" title="Раскрутить барабан (1 раз за ход)">
+        <span>⚙️</span>
+        <span class="btn-text-col">
+          <span>Крутить</span>
+          <span class="btn-sub">Перемешать каморы</span>
+        </span>
+      </button>
+
+      <div class="dock-divider"></div>
+
+      <button class="action-btn btn-vodka" id="btn-vodka" title="Водка — для смелости и +100% к удаче* (*на самом деле нет)">
+        <span>🥃</span>
+        <span class="btn-text-col">
+          <span>Водка</span>
+          <span class="btn-sub">+100% удачи* (нет)</span>
+        </span>
+      </button>
+
+      <button class="action-btn btn-smoke" id="btn-smoke" title="Закурить сигарету для нуарного вайба и снятия нервной дрожи">
+        <span>🚬</span>
+        <span class="btn-text-col">
+          <span>Сигарета</span>
+          <span class="btn-sub">Успокоить нервы</span>
+        </span>
+      </button>
+
+      <!-- Быстрые кнопки выбора цели при нажатии «В соперника» -->
+      <div id="npc-quick-targets"></div>
+    </footer>
+  </div>
+
+  <!-- ЛОББИ / СТАРТОВЫЙ ЭКРАН -->
+  <div class="overlay-screen" id="lobby-screen">
+    <div class="modal-card">
+      <div class="lobby-header">
+        <div class="lobby-badge">Подпольный клуб • 6 камор</div>
+        <h1 class="lobby-title">РУССКАЯ РУЛЕТКА</h1>
+        <p class="lobby-sub">Качается лампа, звенит барабан. Выбирайте, кто сядет напротив.</p>
+      </div>
+
+      <div class="config-row">
+        <div class="config-box">
+          <span class="config-label">Соперников за столом (1–4)</span>
+          <div class="seg-buttons" id="npc-count-btns">
+            <button class="seg-btn" data-count="1">1</button>
+            <button class="seg-btn" data-count="2">2</button>
+            <button class="seg-btn selected" data-count="3">3</button>
+            <button class="seg-btn" data-count="4">4</button>
+          </div>
+        </div>
+
+        <div class="config-box">
+          <span class="config-label">Живучесть каждого (HP)</span>
+          <div class="seg-buttons" id="hp-count-btns">
+            <button class="seg-btn" data-hp="2">2 HP</button>
+            <button class="seg-btn selected" data-hp="3">3 HP</button>
+            <button class="seg-btn" data-hp="4">4 HP</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Карточки харизматичных NPC -->
+      <div class="npc-grid" id="lobby-npc-grid"></div>
+
+      <div class="lobby-tips">
+        <div class="tip-item">
+          <strong>🔫 Тактика хода</strong>
+          Холостой выстрел <b>в себя</b> даёт <b>дополнительный ход</b>! Выстрел в соперника передаёт ход дальше.
+        </div>
+        <div class="tip-item">
+          <strong>🥃 Водка «Удача 40°»</strong>
+          Нажмите на стопку слева на столе или кнопку. Удача не вырастет — зато стол поплывёт и появится двоение.
+        </div>
+        <div class="tip-item">
+          <strong>🚬 Сигарета и зажигалка</strong>
+          Кликните по пачке справа на столе. Красивый дым в свете лампы и чуть меньше нервной дрожи.
+        </div>
+      </div>
+
+      <button class="start-btn" id="btn-start-game">Сесть за стол</button>
+    </div>
+  </div>
+
+  <!-- ФИНАЛЬНЫЙ ЭКРАН (ПОБЕДА / ПОРАЖЕНИЕ) -->
+  <div class="overlay-screen hidden" id="end-screen">
+    <div class="modal-card end-card">
+      <div class="lobby-badge" id="end-badge">Итог партии</div>
+      <h2 class="lobby-title" id="end-title" style="font-size:36px;">ВЫ ВЫЖИЛИ</h2>
+      <p class="lobby-sub" id="end-subtitle">Стол опустел. Лампа всё так же качается в дыму.</p>
+
+      <div class="end-stats">
+        <div class="stat-box">
+          <span class="stat-val" id="stat-rounds">1</span>
+          <span class="stat-lbl">Пережито раундов</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-val" id="stat-shots">0</span>
+          <span class="stat-lbl">Спусков курка</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-val" id="stat-vodka">0</span>
+          <span class="stat-lbl">Выпито рюмок</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-val" id="stat-smokes">0</span>
+          <span class="stat-lbl">Выкурено сигарет</span>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="start-btn" id="btn-play-again" style="font-size:17px;">Сыграть ещё</button>
+        <button class="action-btn" id="btn-back-lobby" style="min-width:130px;">В лобби</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ============================================================================
+         1. КОНФИГУРАЦИЯ ПЕРСОНАЖЕЙ И РЕПЛИК
+      ============================================================================ */
+      const NPC_PROFILES = [
+        {
+          id: 'boris',
+          name: 'Борис «Шрам»',
+          shortName: 'Борис',
+          trait: 'Хмурый ветеран. Не боится рисковать ради лишнего хода.',
+          style: 'scar',
+          coatColor: '#251c1a',
+          shirtColor: '#3d3330',
+          skinColor: '#c99c7e',
+          hairColor: '#2b2420',
+          riskTolerance: 0.30,
+          spinChance: 0.25,
+          quotes: {
+            turn: ['Моя очередь. Тихо.', 'Посмотрим, кто моргнёт первым.', 'Давай сюда железяку.'],
+            selfBlank: ['Хех... Сталь меня любит.', 'Пусто. Иду ещё раз.', 'Не сегодня, старуха.'],
+            shootOther: ['Ничего личного.', 'Слишком спокойно сидишь.', 'Проверим твою удачу!'],
+            hit: ['Кх!.. Царапина...', 'Аргх! Живучий я, гад!', 'Ещё держусь...'],
+            dead: ['Ну вот и всё... темнеет...'],
+            playerSelfBlank: ['Смело. Уважаю.', 'Нервы железные, а?'],
+            playerDrunk: ['Да он еле сидит!', 'Ещё рюмку — и под стол свалится.', 'Удачи ему, ха-ха!'],
+            playerSmoke: ['Хороший табак. Дыши, пока можешь.'],
+            relieved: ['Фух... пронесло.', 'Криво целишься!']
+          }
+        },
+        {
+          id: 'viktor',
+          name: 'Виктор «Туз»',
+          shortName: 'Виктор',
+          trait: 'Азартный шулер в шляпе. Обожает крутить барабан.',
+          style: 'fedora',
+          coatColor: '#1f232c',
+          shirtColor: '#8d7b68',
+          skinColor: '#d7ad8d',
+          hairColor: '#1a181b',
+          riskTolerance: 0.26,
+          spinChance: 0.52,
+          quotes: {
+            turn: ['Покрутим судьбу!', 'Ставки растут, господа.', 'Эх, люблю этот звук!'],
+            selfBlank: ['Туз в рукаве! Хожу снова.', 'Чисто! Фортуна моя.', 'Щёлк — и снова мой ход!'],
+            shootOther: ['Улыбнись в дуло!', 'Кому сегодня не повезёт?', 'Ставлю на тебя!'],
+            hit: ['Ай! Мой пиджак!..', 'Чёрт, больно!', 'Ладно, ладно, это было грубо...'],
+            dead: ['Плохая раздача... пас...'],
+            playerSelfBlank: ['Ого! Вот это кураж!', 'Браво, маэстро!'],
+            playerDrunk: ['У тебя уже две головы двоятся?', 'Наливай ещё, мне легче выиграть!', 'Какой косой прицел!'],
+            playerSmoke: ['Кольцо дыма пустишь?'],
+            relieved: ['Мимо кассы, дружок!', 'Холостой! Ха!']
+          }
+        },
+        {
+          id: 'sergey',
+          name: 'Сергей «Дым»',
+          shortName: 'Сергей',
+          trait: 'Нервный тип в кепке и очках. Быстро потеет, палит в других.',
+          style: 'cap',
+          coatColor: '#232824',
+          shirtColor: '#414742',
+          skinColor: '#cfa78a',
+          hairColor: '#3a3028',
+          riskTolerance: 0.17,
+          spinChance: 0.38,
+          quotes: {
+            turn: ['Ч-чёрт, опять я...', 'Только бы пусто, только бы пусто...', 'Руки дрожат...'],
+            selfBlank: ['Фух!! Сердце встало!', 'Живой! Я живой!', 'Боже, пронесло...'],
+            shootOther: ['Не в себя же стрелять!', 'Прости, брат, жить хочу!', 'Пусть тебе достанется!'],
+            hit: ['Ааа! Задело!', 'Больно, твою мать!', 'Я ещё не готов уходить!'],
+            dead: ['Я же говорил... не надо было садиться...'],
+            playerSelfBlank: ['Ты вообще псих?!', 'Как ты не боишься?!'],
+            playerDrunk: ['Он пьяный с пушкой, держите меня!', 'Сейчас в лампу попадёт!', 'Хватит хлестать водку!'],
+            playerSmoke: ['Оставь мне одну, если выживу...'],
+            relieved: ['Уф! Чуть не помер!', 'Пусто! Слава небу!']
+          }
+        },
+        {
+          id: 'anton',
+          name: 'Антон «Тихий»',
+          shortName: 'Антон',
+          trait: 'Холодный расчёт в тёмных очках. Бьёт по самым живучим.',
+          style: 'trench',
+          coatColor: '#19191d',
+          shirtColor: '#2a2b32',
+          skinColor: '#c7a48c',
+          hairColor: '#141418',
+          riskTolerance: 0.22,
+          spinChance: 0.22,
+          quotes: {
+            turn: ['Посчитаем шансы.', 'Хладнокровие — ключ.', '...'],
+            selfBlank: ['Ожидаемо.', 'Шансы были на моей стороне.', 'Продолжаем.'],
+            shootOther: ['Логичная цель.', 'Ничего личного. Математика.', 'Твоя очередь рискнуть.'],
+            hit: ['...Неприятно.', 'Просчёт. Учту.', 'Ещё не конец.'],
+            dead: ['...Тишина.'],
+            playerSelfBlank: ['Интересный ход.', 'Смело, но рискованно.'],
+            playerDrunk: ['Алкоголь снижает моторику. Глупо.', 'Стол не движется. Это ты плывёшь.'],
+            playerSmoke: ['Никотин не меняет вероятностей.'],
+            relieved: ['Предсказуемо.', 'Пустая камора.']
+          }
+        }
+      ];
+
+      const VODKA_TOASTS = [
+        '🥃 Храбрость +0%, вертолёты +40%.',
+        '🥃 Удача не выросла, зато стол поплыл...',
+        '🥃 +100% к уверенности, −80% к координации.',
+        '🥃 «Удача 40°» пошла! Глаза уже слегка двоятся.',
+        '🥃 Кажется, за столом стало вдвое больше соперников...'
+      ];
+
+      const SMOKE_QUOTES = [
+        '🚬 Глубокая затяжка... Дым красиво режет свет лампы.',
+        '🚬 Нервная дрожь в пальцах немного стихла.',
+        '🚬 Нуарный вайб +100%. Водку это, увы, не лечит.',
+        '🚬 Горький дым, тёплый уголёк, холодная сталь.'
+      ];
+
+      /* ============================================================================
+         2. ПРОЦЕДУРНЫЙ ЗВУКОВОЙ ДВИЖОК (Web Audio API)
+      ============================================================================ */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+          this.noiseBuffer = null;
+        }
+
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            this.ctx = new AudioCtx();
+            // Генерируем буфер белого шума для выстрелов, дыма, жидкости
+            const sr = this.ctx.sampleRate;
+            const buf = this.ctx.createBuffer(1, sr * 2.5, sr);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < data.length; i++) {
+              data[i] = Math.random() * 2 - 1;
+            }
+            this.noiseBuffer = buf;
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        toggle() {
+          this.enabled = !this.enabled;
+          return this.enabled;
+        }
+
+        // Короткий металлический щелчок (для вращения барабана)
+        _metalTick(time, pitch = 1800, vol = 0.14) {
+          if (!this.enabled || !this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(pitch, time);
+          osc.frequency.exponentialRampToValueAtTime(pitch * 0.35, time + 0.025);
+          gain.gain.setValueAtTime(vol, time);
+          gain.gain.exponentialRampToValueAtTime(0.001, time + 0.03);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(time);
+          osc.stop(time + 0.035);
+        }
+
+        // Трещотка вращения барабана с реалистичным замедлением
+        playCylinderSpin() {
+          this.init();
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          let t = 0;
+          const steps = 16;
+          for (let i = 0; i < steps; i++) {
+            const progress = i / steps;
+            const dt = 0.026 + Math.pow(progress, 2.2) * 0.095;
+            t += dt;
+            const pitch = 1950 - progress * 450 + (Math.random() * 140 - 70);
+            this._metalTick(now + t, pitch, 0.11 * (1 - progress * 0.35));
+          }
+        }
+
+        // Взвод курка (двойной металлический щелчок)
+        playHammerCock() {
+          this.init();
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          this._metalTick(now, 1200, 0.16);
+          this._metalTick(now + 0.075, 2200, 0.22);
+        }
+
+        // Сухой щелчок пустой каморы
+        playDryClick() {
+          this.init();
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          // Металлический удар бойка
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(2600, now);
+          osc.frequency.exponentialRampToValueAtTime(420, now + 0.032);
+          g.gain.setValueAtTime(0.24, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          osc.connect(g).connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.045);
+
+          // Короткий шум
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = this.noiseBuffer;
+          const hp = this.ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 1800;
+          const ng = this.ctx.createGain();
+          ng.gain.setValueAtTime(0.22, now);
+          ng.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+          noise.connect(hp).connect(ng).connect(this.ctx.destination);
+          noise.start(now);
+          noise.stop(now + 0.05);
+        }
+
+        // Мощный басовый выстрел с эхом и звоном в ушах
+        playGunshot(ringEars = true) {
+          this.init();
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+
+          // 1. Суб-бас удар
+          const sub = this.ctx.createOscillator();
+          const subGain = this.ctx.createGain();
+          sub.type = 'sine';
+          sub.frequency.setValueAtTime(165, now);
+          sub.frequency.exponentialRampToValueAtTime(28, now + 0.32);
+          subGain.gain.setValueAtTime(0.95, now);
+          subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          sub.connect(subGain).connect(this.ctx.destination);
+          sub.start(now);
+          sub.stop(now + 0.4);
+
+          // 2. Взрывной шум пороха с резонансным спадом
+          const blast = this.ctx.createBufferSource();
+          blast.buffer = this.noiseBuffer;
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(4800, now);
+          lp.frequency.exponentialRampToValueAtTime(280, now + 0.65);
+          const bg = this.ctx.createGain();
+          bg.gain.setValueAtTime(0.9, now);
+          bg.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+          blast.connect(lp).connect(bg).connect(this.ctx.destination);
+          blast.start(now);
+          blast.stop(now + 0.75);
+
+          // 3. Эхо подвала
+          const echo = this.ctx.createBufferSource();
+          echo.buffer = this.noiseBuffer;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = 620;
+          bp.Q.value = 1.2;
+          const eg = this.ctx.createGain();
+          eg.gain.setValueAtTime(0.001, now);
+          eg.gain.linearRampToValueAtTime(0.22, now + 0.14);
+          eg.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
+          echo.connect(bp).connect(eg).connect(this.ctx.destination);
+          echo.start(now);
+          echo.stop(now + 1.3);
+
+          // 4. Короткий звон в ушах (тиннитус)
+          if (ringEars) {
+            const ring = this.ctx.createOscillator();
+            const rg = this.ctx.createGain();
+            ring.type = 'sine';
+            ring.frequency.setValueAtTime(4250, now + 0.04);
+            rg.gain.setValueAtTime(0.0001, now);
+            rg.gain.linearRampToValueAtTime(0.055, now + 0.08);
+            rg.gain.exponentialRampToValueAtTime(0.0001, now + 1.7);
+            ring.connect(rg).connect(this.ctx.destination);
+            ring.start(now);
+            ring.stop(now + 1.75);
+          }
+        }
+
+        // Перезарядка (открыть, вставить патроны, защёлкнуть)
+        playReload() {
+          this.init();
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          this._metalTick(now + 0.05, 900, 0.16);
+          this._metalTick(now + 0.28, 2400, 0.14);
+          this._metalTick(now + 0.48, 2600, 0.12);
+          this._metalTick(now + 0.72, 1100, 0.22);
+        }
+
+        // Наливание и глоток водки + стук стопки о стол
+        playVodka() {
+          this.init();
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+
+          // Бульканье наливания
+          for (let i = 0; i < 6; i++) {
+            const t = now + i * 0.065;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(340 + i * 48, t);
+            osc.frequency.exponentialRampToValueAtTime(620 + i * 55, t + 0.045);
+            g.gain.setValueAtTime(0.09, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+            osc.connect(g).connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.06);
+          }
+
+          // Глоток
+          const gulp = this.ctx.createOscillator();
+          const gg = this.ctx.createGain();
+          gulp.type = 'sine';
+          gulp.frequency.setValueAtTime(210, now + 0.52);
+          gulp.frequency.exponentialRampToValueAtTime(95, now + 0.68);
+          gg.gain.setValueAtTime(0.18, now + 0.52);
+          gg.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+          gulp.connect(gg).connect(this.ctx.destination);
+          gulp.start(now + 0.52);
+          gulp.stop(now + 0.75);
+
+          // Звонкий стук гранёной стопки о стол
+          this._metalTick(now + 0.92, 1650, 0.15);
+          this._metalTick(now + 0.93, 520, 0.18);
+        }
+
+        // Чирканье зажигалкой + шипение затяжки сигареты
+        playSmoke() {
+          this.init();
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+
+          // Крышка зажигалки «дзинь»
+          const lid = this.ctx.createOscillator();
+          const lg = this.ctx.createGain();
+          lid.type = 'triangle';
+          lid.frequency.setValueAtTime(3100, now);
+          lid.frequency.exponentialRampToValueAtTime(1900, now + 0.08);
+          lg.gain.setValueAtTime(0.11, now);
+          lg.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          lid.connect(lg).connect(this.ctx.destination);
+          lid.start(now);
+          lid.stop(now + 0.1);
+
+          // Кремень (искра)
+          const spark = this.ctx.createBufferSource();
+          spark.buffer = this.noiseBuffer;
+          const hp = this.ctx.createBiquadFilter();
+          hp.type = 'bandpass';
+          hp.frequency.value = 4200;
+          hp.Q.value = 2.0;
+          const sg = this.ctx.createGain();
+          sg.gain.setValueAtTime(0.22, now + 0.16);
+          sg.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          spark.connect(hp).connect(sg).connect(this.ctx.destination);
+          spark.start(now + 0.16);
+          spark.stop(now + 0.26);
+
+          // Затяжка (мягкое тление табака)
+          const puff = this.ctx.createBufferSource();
+          puff.buffer = this.noiseBuffer;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(1500, now + 0.42);
+          bp.frequency.linearRampToValueAtTime(900, now + 1.15);
+          bp.Q.value = 1.6;
+          const pg = this.ctx.createGain();
+          pg.gain.setValueAtTime(0.001, now + 0.42);
+          pg.gain.linearRampToValueAtTime(0.11, now + 0.58);
+          pg.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
+          puff.connect(bp).connect(pg).connect(this.ctx.destination);
+          puff.start(now + 0.42);
+          puff.stop(now + 1.3);
+        }
+
+        // Удар сердца при высоком напряжении
+        playHeartbeat(intensity = 0.6) {
+          this.init();
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const thump = (delay, freq, vol) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + delay);
+            osc.frequency.exponentialRampToValueAtTime(32, now + delay + 0.13);
+            g.gain.setValueAtTime(vol * intensity, now + delay);
+            g.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.16);
+            osc.connect(g).connect(this.ctx.destination);
+            osc.start(now + delay);
+            osc.stop(now + delay + 0.18);
+          };
+          thump(0, 82, 0.34);
+          thump(0.19, 68, 0.24);
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      /* ============================================================================
+         3. ИГРОВОЕ СОСТОЯНИЕ И АНИМАЦИИ
+      ============================================================================ */
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      // Вспомогательный буфер для эффекта двоения/хроматического сдвига от водки
+      const offCanvas = document.createElement('canvas');
+      const offCtx = offCanvas.getContext('2d');
+
+      const ui = {
+        lobbyScreen: document.getElementById('lobby-screen'),
+        endScreen: document.getElementById('end-screen'),
+        lobbyNpcGrid: document.getElementById('lobby-npc-grid'),
+        hudRound: document.getElementById('hud-round'),
+        hudAmmo: document.getElementById('hud-ammo'),
+        hudTurn: document.getElementById('hud-turn'),
+        hudHpHearts: document.getElementById('hud-hp-hearts'),
+        hudDrunk: document.getElementById('hud-drunk'),
+        hudCalm: document.getElementById('hud-calm'),
+        toastLayer: document.getElementById('toast-layer'),
+        targetBanner: document.getElementById('target-banner'),
+        quickTargets: document.getElementById('npc-quick-targets'),
+        btnSelf: document.getElementById('btn-shoot-self'),
+        btnNpc: document.getElementById('btn-shoot-npc'),
+        btnSpin: document.getElementById('btn-spin'),
+        btnVodka: document.getElementById('btn-vodka'),
+        btnSmoke: document.getElementById('btn-smoke'),
+        btnSound: document.getElementById('btn-sound'),
+        btnLobby: document.getElementById('btn-lobby'),
+        btnCancelTarget: document.getElementById('btn-cancel-target'),
+        btnStart: document.getElementById('btn-start-game'),
+        btnPlayAgain: document.getElementById('btn-play-again'),
+        btnBackLobby: document.getElementById('btn-back-lobby'),
+        endBadge: document.getElementById('end-badge'),
+        endTitle: document.getElementById('end-title'),
+        endSubtitle: document.getElementById('end-subtitle'),
+        statRounds: document.getElementById('stat-rounds'),
+        statShots: document.getElementById('stat-shots'),
+        statVodka: document.getElementById('stat-vodka'),
+        statSmokes: document.getElementById('stat-smokes')
+      };
+
+      const state = {
+        phase: 'lobby', // lobby | idle | targetSelect | animating | gameover
+        configNpcCount: 3,
+        configMaxHp: 3,
+
+        // Участники
+        player: {
+          hp: 3,
+          maxHp: 3,
+          drunk: 0,       // 0..5 (дробное для плавного выветривания)
+          calmTurns: 0,   // эффект сигареты
+          vodkaLeft: 6    // порций в бутылке (пополняется при перезапуске)
+        },
+        npcs: [],
+        turnOrder: [],    // массив id: 'player', 'boris', ...
+        turnIdx: 0,
+        round: 1,
+        cylindersReloaded: 0,
+        spunThisTurn: false,
+
+        // Револьвер (6 камор)
+        chambers: [false, false, false, false, false, false],
+        currentChamber: 0,
+        firedCount: 0,    // сколько камор прощёлкали с последней перезарядки/прокрутки
+        totalBulletsInCyl: 1,
+
+        // Визуальный барабан
+        cylAngle: 0,
+        cylTargetAngle: 0,
+        cylSpinVel: 0,
+        hammerAngle: 0,   // 0..1 взведён
+
+        // Текущая активная анимация действия
+        anim: null,
+        // Вспомогательные анимации (водка, сигарета)
+        sideAnim: null,
+
+        // Камера и эффекты
+        time: 0,
+        lampAngle: 0,
+        shake: 0,
+        flashAlpha: 0,
+        bloodFlash: 0,
+        tinnitusAlpha: 0,
+        hiccupTimer: 5,
+        hiccupKick: 0,
+        heartbeatTimer: 0,
+
+        // Курсор / наведение
+        pointer: { x: 0, y: 0, inside: false },
+        hoveredNpcId: null,
+        hoveredDeskItem: null, // 'vodka' | 'smoke' | null
+
+        // Частицы (пыль, дым, искры, гильзы/вспышки)
+        dust: [],
+        smoke: [],
+        sparks: [],
+
+        // Статистика партии
+        stats: {
+          shots: 0,
+          vodkaDrunk: 0,
+          smokes: 0
+        }
+      };
+
+      /* ============================================================================
+         4. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ И ТОСТЫ
+      ============================================================================ */
+      function lerp(a, b, t) { return a + (b - a) * t; }
+      function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+      function easeOutCubic(t) { return 1 - Math.pow(1 - clamp(t, 0, 1), 3); }
+      function easeInOutQuad(t) {
+        t = clamp(t, 0, 1);
+        return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      }
+
+      function pick(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function showToast(text, type = 'normal', duration = 3200) {
+        const el = document.createElement('div');
+        el.className = 'toast-msg' + (type !== 'normal' ? ' ' + type : '');
+        el.textContent = text;
+        ui.toastLayer.appendChild(el);
+        // Держим не более 3 уведомлений
+        while (ui.toastLayer.children.length > 3) {
+          ui.toastLayer.firstChild.remove();
+        }
+        setTimeout(() => {
+          el.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(-6px)';
+          setTimeout(() => el.remove(), 380);
+        }, duration);
+      }
+
+      function setNpcSpeech(npc, text, duration = 2.8) {
+        if (!npc) return;
+        npc.speech = text;
+        npc.speechTimer = duration;
+      }
+
+      function getCurrentActorId() {
+        return state.turnOrder[state.turnIdx];
+      }
+
+      function getAliveNpcs() {
+        return state.npcs.filter(n => n.alive);
+      }
+
+      function getNpcById(id) {
+        return state.npcs.find(n => n.id === id) || null;
+      }
+
+      function getRemainingBullets() {
+        let count = 0;
+        for (let i = state.firedCount; i < 6; i++) {
+          const idx = (state.currentChamber + (i - state.firedCount)) % 6;
+          if (state.chambers[idx]) count++;
+        }
+        return count;
+      }
+
+      function getRemainingChambers() {
+        return Math.max(1, 6 - state.firedCount);
+      }
+
+      /* ============================================================================
+         5. ИНИЦИАЛИЗАЦИЯ ЛОББИ И SVG-ПОРТРЕТОВ
+      ============================================================================ */
+      function buildNpcMiniSvg(p) {
+        let hat = '';
+        let glasses = '';
+        let scar = '';
+        if (p.style === 'fedora') {
+          hat = `<ellipse cx="32" cy="18" rx="22" ry="4.5" fill="#181920"/>
+                 <path d="M18 18 L21 7 Q32 4 43 7 L46 18 Z" fill="#232530"/>
+                 <rect x="20" y="14" width="24" height="2.6" fill="#a87c3e"/>`;
+        } else if (p.style === 'cap') {
+          hat = `<path d="M17 19 Q32 7 47 19 Z" fill="#2a302b"/>
+                 <path d="M16 19 Q32 16 49 21 Q32 21 16 19 Z" fill="#181c19"/>`;
+        } else if (p.style === 'scar') {
+          scar = `<path d="M23 22 L29 36" stroke="#8a2c2c" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M24 26 L27 25 M25 30 L28 29 M26 33 L29 32" stroke="#8a2c2c" stroke-width="1"/>`;
+        }
+        if (p.style === 'cap') {
+          glasses = `<circle cx="26" cy="27" r="4.3" fill="none" stroke="#b9b2a4" stroke-width="1.3"/>
+                     <circle cx="38" cy="27" r="4.3" fill="none" stroke="#b9b2a4" stroke-width="1.3"/>
+                     <line x1="30.3" y1="27" x2="33.7" y2="27" stroke="#b9b2a4" stroke-width="1.3"/>`;
+        } else if (p.style === 'trench') {
+          glasses = `<rect x="20.5" y="23.5" width="10" height="6.2" rx="2.5" fill="#101218" stroke="#6c707d" stroke-width="1"/>
+                     <rect x="33.5" y="23.5" width="10" height="6.2" rx="2.5" fill="#101218" stroke="#6c707d" stroke-width="1"/>
+                     <line x1="30.5" y1="26.5" x2="33.5" y2="26.5" stroke="#6c707d" stroke-width="1.2"/>`;
+        }
+        return `
+          <svg class="npc-avatar-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="30" fill="#141112" stroke="rgba(217,167,90,0.3)" stroke-width="1.5"/>
+            <path d="M12 60 Q14 43 32 43 Q50 43 52 60 Z" fill="${p.coatColor}"/>
+            <path d="M25 43 L32 54 L39 43 Z" fill="${p.shirtColor}"/>
+            <ellipse cx="32" cy="28" rx="12.5" ry="15" fill="${p.skinColor}"/>
+            ${p.style === 'trench' || p.style === 'scar' ? `<path d="M19.5 23 Q32 10 44.5 23 Q44 13 32 12 Q20 13 19.5 23 Z" fill="${p.hairColor}"/>` : ''}
+            <circle cx="26.5" cy="27" r="1.7" fill="#1b1514"/>
+            <circle cx="37.5" cy="27" r="1.7" fill="#1b1514"/>
+            <path d="M27 36 Q32 37.5 37 35.5" stroke="#4a2c25" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+            ${scar}
+            ${glasses}
+            ${hat}
+          </svg>
+        `;
+      }
+
+      function renderLobbyCards() {
+        ui.lobbyNpcGrid.innerHTML = '';
+        NPC_PROFILES.forEach((p, idx) => {
+          const active = idx < state.configNpcCount;
+          const card = document.createElement('div');
+          card.className = 'npc-card ' + (active ? 'active' : 'inactive');
+          card.innerHTML = `
+            ${buildNpcMiniSvg(p)}
+            <h3 class="npc-card-name">${p.name}</h3>
+            <p class="npc-card-trait">${p.trait}</p>
+          `;
+          ui.lobbyNpcGrid.appendChild(card);
+        });
+      }
+
+      // Настройка кнопок выбора в лобби
+      document.querySelectorAll('#npc-count-btns .seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#npc-count-btns .seg-btn').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          state.configNpcCount = parseInt(btn.dataset.count, 10);
+          renderLobbyCards();
+        });
+      });
+
+      document.querySelectorAll('#hp-count-btns .seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#hp-count-btns .seg-btn').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          state.configMaxHp = parseInt(btn.dataset.hp, 10);
+        });
+      });
+
+      renderLobbyCards();
+
+      /* ============================================================================
+         6. ЗАПУСК ПАРТИИ И МЕХАНИКА РЕВОЛЬВЕРА
+      ============================================================================ */
+      function initDustParticles() {
+        state.dust = [];
+        for (let i = 0; i < 48; i++) {
+          state.dust.push({
+            x: Math.random(),
+            y: Math.random(),
+            r: 0.8 + Math.random() * 1.9,
+            vx: (Math.random() - 0.5) * 0.012,
+            vy: -0.004 - Math.random() * 0.01,
+            alpha: 0.15 + Math.random() * 0.35
+          });
+        }
+      }
+
+      function loadCylinder(bulletCount, silent = false) {
+        state.chambers = [false, false, false, false, false, false];
+        state.totalBulletsInCyl = clamp(bulletCount, 1, 3);
+        let placed = 0;
+        while (placed < state.totalBulletsInCyl) {
+          const idx = Math.floor(Math.random() * 6);
+          if (!state.chambers[idx]) {
+            state.chambers[idx] = true;
+            placed++;
+          }
+        }
+        state.currentChamber = Math.floor(Math.random() * 6);
+        state.firedCount = 0;
+        state.cylSpinVel = 18 + Math.random() * 8;
+        if (!silent) {
+          sound.playReload();
+          setTimeout(() => sound.playCylinderSpin(), 550);
+        }
+      }
+
+      // Прокрутка барабана (сохраняет оставшиеся боевые патроны и перемешивает по всем 6 каморам)
+      function spinCylinderLogic() {
+        const remBullets = Math.max(1, getRemainingBullets());
+        state.chambers = [false, false, false, false, false, false];
+        let placed = 0;
+        while (placed < remBullets) {
+          const idx = Math.floor(Math.random() * 6);
+          if (!state.chambers[idx]) {
+            state.chambers[idx] = true;
+            placed++;
+          }
+        }
+        state.currentChamber = Math.floor(Math.random() * 6);
+        state.firedCount = 0;
+        state.cylSpinVel = 22 + Math.random() * 10;
+        sound.playCylinderSpin();
+      }
+
+      function startNewGame() {
+        sound.init();
+        state.phase = 'idle';
+        state.round = 1;
+        state.cylindersReloaded = 0;
+        state.spunThisTurn = false;
+        state.anim = null;
+        state.sideAnim = null;
+        state.smoke = [];
+        state.sparks = [];
+        state.shake = 0;
+        state.flashAlpha = 0;
+        state.bloodFlash = 0;
+        state.tinnitusAlpha = 0;
+
+        state.player = {
+          hp: state.configMaxHp,
+          maxHp: state.configMaxHp,
+          drunk: 0,
+          calmTurns: 0,
+          vodkaLeft: 6
+        };
+
+        state.stats = { shots: 0, vodkaDrunk: 0, smokes: 0 };
+
+        // Создаём выбранных NPC
+        state.npcs = NPC_PROFILES.slice(0, state.configNpcCount).map((p, idx) => ({
+          ...p,
+          slotIndex: idx,
+          hp: state.configMaxHp,
+          maxHp: state.configMaxHp,
+          alive: true,
+          expression: 'neutral', // neutral | nervous | panic | smirk | hurt | dead
+          exprTimer: 0,
+          breathPhase: Math.random() * Math.PI * 2,
+          blinkTimer: 1.5 + Math.random() * 3.5,
+          isBlinking: false,
+          sweatDrop: Math.random(),
+          recoil: 0,
+          slump: 0, // 0..1 плавное падение при 0 HP
+          speech: '',
+          speechTimer: 0,
+          // Координаты на холсте (обновляются каждый кадр)
+          screenX: 0,
+          screenY: 0,
+          headY: 0,
+          scale: 1,
+          hitBox: { x: 0, y: 0, w: 0, h: 0 }
+        }));
+
+        state.turnOrder = ['player', ...state.npcs.map(n => n.id)];
+        state.turnIdx = 0;
+
+        initDustParticles();
+        loadCylinder(1, false);
+
+        ui.lobbyScreen.classList.add('hidden');
+        ui.endScreen.classList.add('hidden');
+        updateHud();
+        updateControls();
+
+        showToast('Барабан заряжен (1 патрон из 6). Ваш ход — выбирайте с умом.', 'normal', 3600);
+        setTimeout(() => {
+          const firstNpc = state.npcs[0];
+          if (firstNpc) setNpcSpeech(firstNpc, 'Ну что, начинаем?', 2.5);
+        }, 700);
+      }
+
+      /* ============================================================================
+         7. ХОДЫ, АНИМАЦИИ ВЫСТРЕЛОВ И ЛОГИКА ИИ
+      ============================================================================ */
+      function updateHud() {
+        const remBullets = getRemainingBullets();
+        const remChambers = getRemainingChambers();
+        ui.hudRound.textContent = `Раунд ${state.round}`;
+        ui.hudAmmo.textContent = `Патронов: ${remBullets} • Камор: ${remChambers}/6`;
+
+        const actorId = getCurrentActorId();
+        if (actorId === 'player') {
+          ui.hudTurn.textContent = 'Ваш ход';
+          ui.hudTurn.className = 'hud-pill turn-player';
+        } else {
+          const npc = getNpcById(actorId);
+          ui.hudTurn.textContent = npc ? `Ход: ${npc.shortName}` : 'Ход соперника';
+          ui.hudTurn.className = 'hud-pill turn-npc';
+        }
+
+        // Жизни игрока
+        let hearts = '';
+        for (let i = 0; i < state.player.maxHp; i++) {
+          hearts += i < state.player.hp ? '♥' : '♡';
+        }
+        ui.hudHpHearts.textContent = hearts;
+
+        // Опьянение
+        const drunkInt = Math.ceil(state.player.drunk);
+        if (drunkInt > 0) {
+          ui.hudDrunk.style.display = 'inline-flex';
+          ui.hudDrunk.textContent = `🥃 Пьянство: ${drunkInt}/5`;
+          ui.hudDrunk.style.borderColor = drunkInt >= 4 ? 'rgba(232,72,60,0.75)' : 'rgba(110,205,178,0.5)';
+        } else {
+          ui.hudDrunk.style.display = 'none';
+        }
+
+        // Спокойствие от сигареты
+        if (state.player.calmTurns > 0) {
+          ui.hudCalm.style.display = 'inline-flex';
+          ui.hudCalm.textContent = `🚬 Спокойствие (${state.player.calmTurns})`;
+        } else {
+          ui.hudCalm.style.display = 'none';
+        }
+      }
+
+      function updateControls() {
+        const isPlayerTurn = state.phase === 'idle' || state.phase === 'targetSelect';
+        const locked = !isPlayerTurn || getCurrentActorId() !== 'player' || !!state.anim;
+
+        ui.btnSelf.disabled = locked;
+        ui.btnNpc.disabled = locked || getAliveNpcs().length === 0;
+        ui.btnSpin.disabled = locked || state.spunThisTurn;
+        ui.btnVodka.disabled = state.phase === 'lobby' || state.phase === 'gameover' || !!state.sideAnim || state.player.vodkaLeft <= 0 || state.player.drunk >= 5;
+        ui.btnSmoke.disabled = state.phase === 'lobby' || state.phase === 'gameover' || !!state.sideAnim;
+
+        const targetMode = state.phase === 'targetSelect';
+        ui.btnNpc.classList.toggle('active-mode', targetMode);
+        ui.targetBanner.classList.toggle('visible', targetMode);
+
+        // Быстрые кнопки выбора цели под доком
+        ui.quickTargets.innerHTML = '';
+        ui.quickTargets.classList.toggle('visible', targetMode);
+        if (targetMode) {
+          getAliveNpcs().forEach(npc => {
+            const b = document.createElement('button');
+            b.className = 'target-chip';
+            b.textContent = `🎯 ${npc.name} (${'♥'.repeat(npc.hp)})`;
+            b.addEventListener('click', () => {
+              beginShotSequence('player', npc.id);
+            });
+            ui.quickTargets.appendChild(b);
+          });
+        }
+      }
+
+      // Запуск полной детальной анимации выстрела (для игрока или NPC)
+      function beginShotSequence(shooterId, targetId, willSpinFirst = false) {
+        state.phase = 'animating';
+        ui.targetBanner.classList.remove('visible');
+        ui.quickTargets.classList.remove('visible');
+
+        const isPlayer = shooterId === 'player';
+        const isSelf = shooterId === targetId;
+
+        const shooterNpc = isPlayer ? null : getNpcById(shooterId);
+        const targetNpc = targetId === 'player' ? null : getNpcById(targetId);
+
+        // Реакция цели на прицеливание
+        if (targetNpc && targetNpc !== shooterNpc) {
+          targetNpc.expression = 'panic';
+          targetNpc.exprTimer = 2.6;
+        }
+        if (shooterNpc && isSelf) {
+          shooterNpc.expression = 'nervous';
+          shooterNpc.exprTimer = 2.6;
+        }
+
+        // Фазы анимации и их длительность (в секундах)
+        const phases = [];
+        if (!isPlayer) phases.push({ name: 'pickup', dur: 0.55 });
+        if (willSpinFirst) phases.push({ name: 'spin', dur: 0.95 });
+        phases.push({ name: 'aim', dur: isPlayer ? (isSelf ? 1.15 : 0.95) : (isSelf ? 1.35 : 1.1) });
+        phases.push({ name: 'cock', dur: 0.52 });
+        phases.push({ name: 'fire', dur: 0.88 });
+        if (!isPlayer) phases.push({ name: 'putdown', dur: 0.45 });
+
+        state.anim = {
+          type: 'shot',
+          shooterId,
+          targetId,
+          isPlayer,
+          isSelf,
+          phases,
+          phaseIdx: 0,
+          phaseTime: 0,
+          firedResult: null, // 'live' | 'blank'
+          didSpinSound: false,
+          didCockSound: false,
+          didFire: false
+        };
+
+        updateControls();
+      }
+
+      // Выполнить фактический спуск курка и применить результат
+      function resolveTriggerPull(anim) {
+        const isLive = state.chambers[state.currentChamber];
+        state.chambers[state.currentChamber] = false;
+        state.currentChamber = (state.currentChamber + 1) % 6;
+        state.firedCount = Math.min(6, state.firedCount + 1);
+        state.cylTargetAngle += Math.PI / 3;
+        state.stats.shots++;
+        anim.firedResult = isLive ? 'live' : 'blank';
+
+        const shooterNpc = anim.isPlayer ? null : getNpcById(anim.shooterId);
+        const targetNpc = anim.targetId === 'player' ? null : getNpcById(anim.targetId);
+
+        // Точка вспышки и дыма для частиц
+        let muzzleX = canvas.clientWidth * 0.5;
+        let muzzleY = canvas.clientHeight * 0.5;
+
+        if (anim.isPlayer) {
+          if (anim.isSelf) {
+            muzzleX = canvas.clientWidth * 0.72;
+            muzzleY = canvas.clientHeight * 0.46;
+          } else if (targetNpc) {
+            muzzleX = lerp(canvas.clientWidth * 0.5, targetNpc.screenX, 0.55);
+            muzzleY = lerp(canvas.clientHeight * 0.85, targetNpc.headY, 0.55);
+          }
+        } else if (shooterNpc) {
+          if (anim.isSelf) {
+            muzzleX = shooterNpc.screenX + 26 * shooterNpc.scale;
+            muzzleY = shooterNpc.headY;
+          } else if (anim.targetId === 'player') {
+            muzzleX = shooterNpc.screenX;
+            muzzleY = shooterNpc.headY + 26 * shooterNpc.scale;
+          } else if (targetNpc) {
+            muzzleX = lerp(shooterNpc.screenX, targetNpc.screenX, 0.38);
+            muzzleY = shooterNpc.headY + 14 * shooterNpc.scale;
+          }
+        }
+
+        if (isLive) {
+          // БОЕВОЙ ВЫСТРЕЛ!
+          sound.playGunshot(true);
+          state.shake = anim.targetId === 'player' ? 28 : 18;
+          state.flashAlpha = 0.95;
+          if (anim.targetId === 'player') {
+            state.bloodFlash = 0.85;
+            state.tinnitusAlpha = 1.0;
+          }
+
+          // Облако порохового дыма и искр
+          spawnMuzzleSmoke(muzzleX, muzzleY, 26);
+          spawnSparks(muzzleX, muzzleY, 22);
+
+          if (anim.targetId === 'player') {
+            state.player.hp = Math.max(0, state.player.hp - 1);
+            showToast(
+              state.player.hp > 0
+                ? `💥 БАХ! Вы ранены! Осталось жизней: ${state.player.hp}`
+                : '💥 БАХ! Свет лампы гаснет...',
+              'danger',
+              3600
+            );
+          } else if (targetNpc) {
+            targetNpc.hp = Math.max(0, targetNpc.hp - 1);
+            targetNpc.recoil = 1.0;
+            if (targetNpc.hp <= 0) {
+              targetNpc.alive = false;
+              targetNpc.expression = 'dead';
+              setNpcSpeech(targetNpc, pick(targetNpc.quotes.dead), 3.0);
+              showToast(`💥 БАХ! ${targetNpc.name} выбывает из игры!`, 'danger', 3400);
+            } else {
+              targetNpc.expression = 'hurt';
+              targetNpc.exprTimer = 3.0;
+              setNpcSpeech(targetNpc, pick(targetNpc.quotes.hit), 2.8);
+              showToast(`💥 БАХ! ${targetNpc.name} теряет жизнь (осталось ${targetNpc.hp} HP).`, 'danger', 3000);
+            }
+          }
+        } else {
+          // ХОЛОСТОЙ — ЩЁЛК!
+          sound.playDryClick();
+          state.shake = 3.2;
+          spawnMuzzleSmoke(muzzleX, muzzleY, 5); // лёгкий выдох/пар
+
+          if (anim.isPlayer && anim.isSelf) {
+            showToast('🔫 ЩЁЛК! Пустая камора — смелый ход! Вы получаете дополнительный ход!', 'normal', 3200);
+            const observer = pick(getAliveNpcs());
+            if (observer) setNpcSpeech(observer, pick(observer.quotes.playerSelfBlank), 2.5);
+          } else if (anim.isPlayer && targetNpc) {
+            targetNpc.expression = 'smirk';
+            targetNpc.exprTimer = 2.4;
+            setNpcSpeech(targetNpc, pick(targetNpc.quotes.relieved), 2.4);
+            showToast(`🔫 ЩЁЛК! Пусто. ${targetNpc.shortName} ухмыляется.`, 'normal', 2500);
+          } else if (!anim.isPlayer && anim.isSelf && shooterNpc) {
+            shooterNpc.expression = 'smirk';
+            shooterNpc.exprTimer = 2.4;
+            setNpcSpeech(shooterNpc, pick(shooterNpc.quotes.selfBlank), 2.6);
+            showToast(`🔫 ЩЁЛК! ${shooterNpc.shortName} рискнул в себя и получает доп. ход!`, 'normal', 2800);
+          } else if (!anim.isPlayer && anim.targetId === 'player') {
+            showToast('🔫 ЩЁЛК! Холостой... Вам повезло.', 'normal', 2600);
+          } else if (targetNpc) {
+            targetNpc.expression = 'smirk';
+            targetNpc.exprTimer = 2.2;
+            setNpcSpeech(targetNpc, pick(targetNpc.quotes.relieved), 2.2);
+          }
+        }
+
+        updateHud();
+      }
+
+      // Завершение анимации выстрела и передача хода / перезарядка / конец игры
+      function finishShotSequence(anim) {
+        state.anim = null;
+        state.hammerAngle = 0;
+
+        // Проверка условий победы/поражения
+        if (state.player.hp <= 0) {
+          endGame(false);
+          return;
+        }
+        if (getAliveNpcs().length === 0) {
+          endGame(true);
+          return;
+        }
+
+        // Проверяем, нужна ли перезарядка барабана (если в барабане не осталось боевых патронов)
+        const needReload = getRemainingBullets() === 0 || state.firedCount >= 6;
+
+        // Если выстрел был в себя и ХОЛОСТОЙ — дополнительный ход!
+        const bonusTurn = anim.isSelf && anim.firedResult === 'blank';
+
+        const continueTurnFlow = () => {
+          if (bonusTurn) {
+            state.spunThisTurn = false;
+            if (getCurrentActorId() === 'player') {
+              state.phase = 'idle';
+              updateHud();
+              updateControls();
+            } else {
+              updateHud();
+              updateControls();
+              scheduleNpcTurn();
+            }
+          } else {
+            advanceTurn();
+          }
+        };
+
+        if (needReload) {
+          state.cylindersReloaded++;
+          // В поздних раундах заряжаем 2 патрона для накала!
+          const nextBullets = state.cylindersReloaded >= 2 ? 2 : 1;
+          state.anim = {
+            type: 'reload',
+            timer: 0,
+            dur: 1.45,
+            nextBullets,
+            didLoad: false,
+            onDone: continueTurnFlow
+          };
+          showToast(
+            nextBullets === 2
+              ? '🔄 Перезарядка! Накал растёт: в барабане теперь 2 боевых патрона!'
+              : '🔄 Барабан перезаряжен (1 боевой патрон из 6).',
+            nextBullets === 2 ? 'danger' : 'normal',
+            3200
+          );
+          updateControls();
+        } else {
+          continueTurnFlow();
+        }
+      }
+
+      function advanceTurn() {
+        const prevIdx = state.turnIdx;
+        let guard = 0;
+        do {
+          state.turnIdx = (state.turnIdx + 1) % state.turnOrder.length;
+          guard++;
+          if (state.turnIdx <= prevIdx) {
+            state.round++;
+          }
+          const id = state.turnOrder[state.turnIdx];
+          if (id === 'player' && state.player.hp > 0) break;
+          const npc = getNpcById(id);
+          if (npc && npc.alive) break;
+        } while (guard < 12);
+
+        state.spunThisTurn = false;
+
+        // Постепенное выветривание алкоголя и тик спокойствия в начале хода игрока
+        if (getCurrentActorId() === 'player') {
+          if (state.player.drunk > 0) {
+            state.player.drunk = Math.max(0, state.player.drunk - 0.35);
+          }
+          if (state.player.calmTurns > 0) {
+            state.player.calmTurns--;
+          }
+          state.phase = 'idle';
+          updateHud();
+          updateControls();
+        } else {
+          state.phase = 'animating';
+          updateHud();
+          updateControls();
+          scheduleNpcTurn();
+        }
+      }
+
+      // Интеллект NPC
+      function scheduleNpcTurn() {
+        const npc = getNpcById(getCurrentActorId());
+        if (!npc || !npc.alive) {
+          advanceTurn();
+          return;
+        }
+
+        // Короткая пауза «на раздумье»
+        setTimeout(() => {
+          if (state.phase === 'lobby' || state.phase === 'gameover') return;
+          if (getCurrentActorId() !== npc.id || !npc.alive) return;
+
+          const remBullets = getRemainingBullets();
+          const remChambers = getRemainingChambers();
+          const prob = remBullets / remChambers;
+
+          setNpcSpeech(npc, pick(npc.quotes.turn), 2.1);
+
+          // Решает ли NPC крутить барабан?
+          let willSpin = false;
+          if (prob >= 0.34 && Math.random() < npc.spinChance + 0.25) {
+            willSpin = true;
+          } else if (Math.random() < npc.spinChance * 0.45) {
+            willSpin = true;
+          }
+
+          // Оценочная вероятность после возможной прокрутки
+          const effProb = willSpin ? (remBullets / 6) : prob;
+
+          // Выбирает: в себя ради доп. хода или в другого участника?
+          let targetId = npc.id;
+          const wantsSelf = effProb <= npc.riskTolerance || (effProb <= 0.34 && Math.random() < 0.28);
+
+          if (!wantsSelf) {
+            // Возможные цели (игрок + остальные живые NPC)
+            const candidates = [{ id: 'player', hp: state.player.hp }];
+            getAliveNpcs().forEach(other => {
+              if (other.id !== npc.id) candidates.push({ id: other.id, hp: other.hp });
+            });
+
+            if (npc.id === 'anton') {
+              // Антон бьёт по самому живучему
+              candidates.sort((a, b) => b.hp - a.hp);
+              targetId = candidates[0].id;
+            } else {
+              // Небольшой приоритет на игрока (для напряжённости), но стреляют и друг в друга
+              const roll = Math.random();
+              if (roll < 0.52 || candidates.length === 1) {
+                targetId = 'player';
+              } else {
+                const others = candidates.filter(c => c.id !== 'player');
+                targetId = pick(others).id;
+              }
+            }
+          }
+
+          setTimeout(() => {
+            if (state.phase === 'lobby' || state.phase === 'gameover') return;
+            if (targetId !== npc.id) {
+              setNpcSpeech(npc, pick(npc.quotes.shootOther), 2.2);
+            }
+            beginShotSequence(npc.id, targetId, willSpin);
+          }, 550);
+        }, 650);
+      }
+
+      function endGame(victory) {
+        state.phase = 'gameover';
+        updateControls();
+        ui.endBadge.textContent = victory ? 'Последний за столом' : 'Конец партии';
+        ui.endTitle.textContent = victory ? 'ВЫ ПОБЕДИЛИ' : 'ВЫ ВЫБЫЛИ';
+        ui.endTitle.style.color = victory ? '#f2c97d' : '#f2685e';
+        ui.endSubtitle.textContent = victory
+          ? 'Все соперники повержены. Вы забираете банк и уходите в ночной туман.'
+          : 'Барабан остановился не в вашу пользу. Лампа продолжает качаться над пустым стулом.';
+
+        ui.statRounds.textContent = state.round;
+        ui.statShots.textContent = state.stats.shots;
+        ui.statVodka.textContent = state.stats.vodkaDrunk;
+        ui.statSmokes.textContent = state.stats.smokes;
+
+        setTimeout(() => {
+          ui.endScreen.classList.remove('hidden');
+        }, 700);
+      }
+
+      /* ============================================================================
+         8. ИНТЕРАКТИВНЫЕ ПРЕДМЕТЫ: ВОДКА И СИГАРЕТА
+      ============================================================================ */
+      function drinkVodka() {
+        if (state.sideAnim || state.phase === 'lobby' || state.phase === 'gameover') return;
+        if (state.player.vodkaLeft <= 0) {
+          showToast('🥃 Бутылка пуста! Больше наливать нечего.', 'vodka', 2400);
+          return;
+        }
+        if (state.player.drunk >= 5) {
+          showToast('🥃 Хватит! Вы уже почти под столом...', 'vodka', 2500);
+          return;
+        }
+
+        sound.playVodka();
+        state.player.vodkaLeft--;
+        state.player.drunk = Math.min(5, state.player.drunk + 1);
+        state.stats.vodkaDrunk++;
+        state.sideAnim = { type: 'vodka', time: 0, dur: 1.55 };
+
+        const idx = Math.min(VODKA_TOASTS.length - 1, Math.ceil(state.player.drunk) - 1);
+        showToast(VODKA_TOASTS[idx], 'vodka', 3400);
+
+        // Насмешка от случайного живого NPC
+        const mockNpc = pick(getAliveNpcs());
+        if (mockNpc && Math.random() < 0.85) {
+          setTimeout(() => {
+            if (mockNpc.alive) setNpcSpeech(mockNpc, pick(mockNpc.quotes.playerDrunk), 2.8);
+          }, 700);
+        }
+
+        updateHud();
+        updateControls();
+      }
+
+      function smokeCigarette() {
+        if (state.sideAnim || state.phase === 'lobby' || state.phase === 'gameover') return;
+
+        sound.playSmoke();
+        state.player.calmTurns = 3;
+        state.stats.smokes++;
+        state.sideAnim = {
+          type: 'smoke',
+          time: 0,
+          dur: 2.8,
+          didSpark: false,
+          didExhale: false
+        };
+
+        showToast(pick(SMOKE_QUOTES), 'smoke', 3200);
+
+        const obsNpc = pick(getAliveNpcs());
+        if (obsNpc && Math.random() < 0.5) {
+          setTimeout(() => {
+            if (obsNpc.alive) setNpcSpeech(obsNpc, pick(obsNpc.quotes.playerSmoke), 2.6);
+          }, 950);
+        }
+
+        updateHud();
+        updateControls();
+      }
+
+      function spawnMuzzleSmoke(x, y, count) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 25 + Math.random() * 85;
+          state.smoke.push({
+            x: x + (Math.random() - 0.5) * 14,
+            y: y + (Math.random() - 0.5) * 14,
+            vx: Math.cos(ang) * spd * 0.45,
+            vy: -25 - Math.random() * 45,
+            r: 8 + Math.random() * 18,
+            grow: 14 + Math.random() * 18,
+            alpha: 0.45 + Math.random() * 0.25,
+            life: 0,
+            maxLife: 1.6 + Math.random() * 1.4,
+            tint: 'gun'
+          });
+        }
+      }
+
+      function spawnCigSmoke(x, y, count) {
+        for (let i = 0; i < count; i++) {
+          state.smoke.push({
+            x: x + (Math.random() - 0.5) * 18,
+            y: y + (Math.random() - 0.5) * 10,
+            vx: (Math.random() - 0.5) * 28,
+            vy: -38 - Math.random() * 42,
+            r: 10 + Math.random() * 16,
+            grow: 24 + Math.random() * 20,
+            alpha: 0.34 + Math.random() * 0.2,
+            life: 0,
+            maxLife: 2.4 + Math.random() * 1.6,
+            tint: 'cig'
+          });
+        }
+      }
+
+      function spawnSparks(x, y, count) {
+        for (let i = 0; i < count; i++) {
+          const ang = -Math.PI * 0.85 + Math.random() * Math.PI * 0.7;
+          const spd = 90 + Math.random() * 220;
+          state.sparks.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 30,
+            life: 0,
+            maxLife: 0.25 + Math.random() * 0.25,
+            color: Math.random() < 0.5 ? '#ffdd77' : '#ff8c38'
+          });
+        }
+      }
+
+      /* ============================================================================
+         9. ОБРАБОТЧИКИ КНОПОК И ВЗАИМОДЕЙСТВИЯ С ХОЛСТОМ
+      ============================================================================ */
+      ui.btnStart.addEventListener('click', startNewGame);
+      ui.btnPlayAgain.addEventListener('click', startNewGame);
+
+      ui.btnBackLobby.addEventListener('click', () => {
+        ui.endScreen.classList.add('hidden');
+        ui.lobbyScreen.classList.remove('hidden');
+        state.phase = 'lobby';
+      });
+
+      ui.btnLobby.addEventListener('click', () => {
+        ui.lobbyScreen.classList.remove('hidden');
+        state.phase = 'lobby';
+      });
+
+      ui.btnSound.addEventListener('click', () => {
+        sound.init();
+        const on = sound.toggle();
+        ui.btnSound.textContent = on ? '🔊 Звук' : '🔇 Тихо';
+      });
+
+      ui.btnSelf.addEventListener('click', () => {
+        if ((state.phase !== 'idle' && state.phase !== 'targetSelect') || getCurrentActorId() !== 'player') return;
+        beginShotSequence('player', 'player', false);
+      });
+
+      ui.btnNpc.addEventListener('click', () => {
+        if (getCurrentActorId() !== 'player' || state.anim) return;
+        const alive = getAliveNpcs();
+        if (alive.length === 0) return;
+        // Если остался всего 1 живой соперник — стреляем сразу без лишнего клика
+        if (alive.length === 1) {
+          beginShotSequence('player', alive[0].id, false);
+          return;
+        }
+        state.phase = state.phase === 'targetSelect' ? 'idle' : 'targetSelect';
+        updateControls();
+      });
+
+      ui.btnCancelTarget.addEventListener('click', () => {
+        if (state.phase === 'targetSelect') {
+          state.phase = 'idle';
+          updateControls();
+        }
+      });
+
+      ui.btnSpin.addEventListener('click', () => {
+        if ((state.phase !== 'idle' && state.phase !== 'targetSelect') || getCurrentActorId() !== 'player' || state.spunThisTurn) return;
+        state.spunThisTurn = true;
+        state.phase = 'idle';
+        spinCylinderLogic();
+        showToast('⚙️ Барабан раскручен! Все 6 камор перемешаны.', 'normal', 2300);
+        updateHud();
+        updateControls();
+      });
+
+      ui.btnVodka.addEventListener('click', drinkVodka);
+      ui.btnSmoke.addEventListener('click', smokeCigarette);
+
+      // Координаты кликабельных предметов на столе (вычисляются по размеру холста)
+      function getDeskRegions(w, h) {
+        const tableY = h * 0.67;
+        return {
+          vodka: { x: w * 0.06, y: tableY - 26, w: Math.min(130, w * 0.17), h: h * 0.28 },
+          smoke: { x: w * 0.94 - Math.min(135, w * 0.17), y: tableY - 12, w: Math.min(135, w * 0.17), h: h * 0.26 }
+        };
+      }
+
+      function hitRect(px, py, r) {
+        return px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
+      }
+
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+      }
+
+      canvas.addEventListener('pointermove', (e) => {
+        const p = getCanvasPoint(e);
+        state.pointer.x = p.x;
+        state.pointer.y = p.y;
+        state.pointer.inside = true;
+
+        // Проверка наведения на NPC и предметы
+        state.hoveredNpcId = null;
+        state.hoveredDeskItem = null;
+
+        if (state.phase === 'idle' || state.phase === 'targetSelect') {
+          for (const npc of state.npcs) {
+            if (npc.alive && hitRect(p.x, p.y, npc.hitBox)) {
+              state.hoveredNpcId = npc.id;
+              break;
+            }
+          }
+        }
+
+        if (!state.hoveredNpcId && state.phase !== 'lobby' && state.phase !== 'gameover') {
+          const regs = getDeskRegions(canvas.clientWidth, canvas.clientHeight);
+          if (hitRect(p.x, p.y, regs.vodka)) state.hoveredDeskItem = 'vodka';
+          else if (hitRect(p.x, p.y, regs.smoke)) state.hoveredDeskItem = 'smoke';
+        }
+
+        if (state.hoveredNpcId && (state.phase === 'targetSelect' || state.phase === 'idle')) {
+          canvas.style.cursor = 'crosshair';
+        } else if (state.hoveredDeskItem) {
+          canvas.style.cursor = 'pointer';
+        } else {
+          canvas.style.cursor = 'default';
+        }
+      });
+
+      canvas.addEventListener('pointerleave', () => {
+        state.pointer.inside = false;
+        state.hoveredNpcId = null;
+        state.hoveredDeskItem = null;
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.phase === 'lobby' || state.phase === 'gameover') return;
+        const p = getCanvasPoint(e);
+        state.pointer.x = p.x;
+        state.pointer.y = p.y;
+
+        // 1. Клик по NPC для выстрела в него (работает и в обычном ходе игрока, и в targetSelect!)
+        if ((state.phase === 'idle' || state.phase === 'targetSelect') && getCurrentActorId() === 'player' && !state.anim) {
+          for (const npc of state.npcs) {
+            if (npc.alive && hitRect(p.x, p.y, npc.hitBox)) {
+              beginShotSequence('player', npc.id, false);
+              return;
+            }
+          }
+        }
+
+        // 2. Клик по водке или сигаретам прямо на столе
+        const regs = getDeskRegions(canvas.clientWidth, canvas.clientHeight);
+        if (hitRect(p.x, p.y, regs.vodka)) {
+          drinkVodka();
+          return;
+        }
+        if (hitRect(p.x, p.y, regs.smoke)) {
+          smokeCigarette();
+          return;
+        }
+      });
+
+      /* ============================================================================
+         10. РЕСАЙЗ ХОЛСТА (HiDPI)
+      ============================================================================ */
+      function resizeCanvas() {
+        const wrap = document.getElementById('canvas-wrap');
+        const w = Math.max(300, wrap.clientWidth);
+        const h = Math.max(240, wrap.clientHeight);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        canvas.style.width = w + 'px';
+        canvas.style.height = h + 'px';
+
+        offCanvas.width = canvas.width;
+        offCanvas.height = canvas.height;
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        offCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      /* ============================================================================
+         11. ОБНОВЛЕНИЕ ФИЗИКИ, ТАЙМЕРОВ И АНИМАЦИЙ
+      ============================================================================ */
+      function update(dt) {
+        state.time += dt;
+        state.lampAngle = Math.sin(state.time * 0.85) * 0.13 + Math.sin(state.time * 0.37) * 0.03;
+
+        // Затухание тряски, вспышки и звона
+        state.shake = Math.max(0, state.shake - dt * 36);
+        state.flashAlpha = Math.max(0, state.flashAlpha - dt * 3.8);
+        state.bloodFlash = Math.max(0, state.bloodFlash - dt * 1.4);
+        state.tinnitusAlpha = Math.max(0, state.tinnitusAlpha - dt * 0.55);
+        state.hiccupKick = Math.max(0, state.hiccupKick - dt * 4.5);
+
+        // Икота при сильном опьянении (от 2.5 рюмок)
+        if (state.player.drunk >= 2.2 && state.phase !== 'lobby' && state.phase !== 'gameover') {
+          state.hiccupTimer -= dt;
+          if (state.hiccupTimer <= 0) {
+            state.hiccupTimer = 5.5 + Math.random() * 5.0 - state.player.drunk * 0.6;
+            state.hiccupKick = 1.0;
+            showToast('🥃 *Ик!* ...стол опять куда-то поехал.', 'vodka', 1700);
+          }
+        }
+
+        // Покачивание кнопок интерфейса при опьянении
+        const dock = document.getElementById('controls-dock');
+        if (state.player.drunk >= 1.5 && state.phase !== 'lobby') {
+          const wob = Math.sin(state.time * 2.1) * (state.player.drunk - 1) * 0.55;
+          dock.style.transform = `rotate(${wob.toFixed(2)}deg)`;
+        } else {
+          dock.style.transform = '';
+        }
+
+        // Вращение визуального барабана
+        if (state.cylSpinVel > 0.05) {
+          state.cylAngle += state.cylSpinVel * dt;
+          state.cylSpinVel *= Math.pow(0.08, dt);
+          state.cylTargetAngle = state.cylAngle;
+        } else {
+          state.cylSpinVel = 0;
+          state.cylAngle = lerp(state.cylAngle, state.cylTargetAngle, Math.min(1, dt * 12));
+        }
+
+        // Сердцебиение при напряжении (мало камор или взведён курок)
+        const dangerRatio = getRemainingBullets() / getRemainingChambers();
+        const highTension = (state.anim && state.anim.type === 'shot' && (state.anim.phases[state.anim.phaseIdx]?.name === 'cock' || state.anim.phases[state.anim.phaseIdx]?.name === 'aim'))
+          || (dangerRatio >= 0.33 && state.phase === 'idle');
+        if (highTension && state.phase !== 'lobby' && state.phase !== 'gameover') {
+          state.heartbeatTimer -= dt;
+          if (state.heartbeatTimer <= 0) {
+            sound.playHeartbeat(clamp(dangerRatio * 1.4, 0.35, 0.9));
+            state.heartbeatTimer = clamp(1.15 - dangerRatio * 0.65, 0.52, 1.1);
+          }
+        }
+
+        // Обновление NPC (дыхание, моргание, реплики, падение)
+        for (const npc of state.npcs) {
+          const stress = npc.expression === 'panic' || npc.expression === 'nervous' ? 2.4 : 1.0;
+          npc.breathPhase += dt * 1.8 * stress;
+
+          if (npc.alive) {
+            npc.blinkTimer -= dt;
+            if (npc.blinkTimer <= 0) {
+              npc.isBlinking = !npc.isBlinking;
+              npc.blinkTimer = npc.isBlinking ? 0.13 : (2.2 + Math.random() * 3.8);
+            }
+            if (npc.exprTimer > 0) {
+              npc.exprTimer -= dt;
+              if (npc.exprTimer <= 0 && npc.alive) npc.expression = 'neutral';
+            }
+            npc.recoil = Math.max(0, npc.recoil - dt * 2.8);
+            npc.sweatDrop = (npc.sweatDrop + dt * (stress > 1.5 ? 0.45 : 0.12)) % 1;
+          } else {
+            npc.slump = Math.min(1, npc.slump + dt * 2.2);
+          }
+
+          if (npc.speechTimer > 0) {
+            npc.speechTimer -= dt;
+            if (npc.speechTimer <= 0) npc.speech = '';
+          }
+        }
+
+        // Обновление основной анимации (выстрел / перезарядка)
+        if (state.anim) {
+          if (state.anim.type === 'reload') {
+            state.anim.timer += dt;
+            if (!state.anim.didLoad && state.anim.timer >= 0.25) {
+              state.anim.didLoad = true;
+              loadCylinder(state.anim.nextBullets, false);
+              updateHud();
+            }
+            if (state.anim.timer >= state.anim.dur) {
+              const cb = state.anim.onDone;
+              state.anim = null;
+              if (cb) cb();
+            }
+          } else if (state.anim.type === 'shot') {
+            const anim = state.anim;
+            const cur = anim.phases[anim.phaseIdx];
+            anim.phaseTime += dt;
+            const p = clamp(anim.phaseTime / cur.dur, 0, 1);
+
+            if (cur.name === 'spin' && !anim.didSpinSound) {
+              anim.didSpinSound = true;
+              spinCylinderLogic();
+              updateHud();
+            }
+            if (cur.name === 'cock') {
+              if (!anim.didCockSound) {
+                anim.didCockSound = true;
+                sound.playHammerCock();
+              }
+              state.hammerAngle = easeOutCubic(p);
+            }
+            if (cur.name === 'fire' && !anim.didFire) {
+              anim.didFire = true;
+              state.hammerAngle = 0;
+              resolveTriggerPull(anim);
+            }
+
+            if (anim.phaseTime >= cur.dur) {
+              anim.phaseIdx++;
+              anim.phaseTime = 0;
+              if (anim.phaseIdx >= anim.phases.length) {
+                finishShotSequence(anim);
+              }
+            }
+          }
+        }
+
+        // Обновление анимаций водки и сигареты
+        if (state.sideAnim) {
+          state.sideAnim.time += dt;
+          if (state.sideAnim.type === 'smoke') {
+            const t = state.sideAnim.time;
+            const w = canvas.clientWidth;
+            const h = canvas.clientHeight;
+            if (!state.sideAnim.didSpark && t >= 0.22) {
+              state.sideAnim.didSpark = true;
+              spawnSparks(w * 0.66, h * 0.72, 18);
+            }
+            if (!state.sideAnim.didExhale && t >= 1.15) {
+              state.sideAnim.didExhale = true;
+              spawnCigSmoke(w * 0.56, h * 0.62, 16);
+            }
+            // Тонкая струйка дыма с тлеющего кончика
+            if (t > 0.35 && t < 2.5 && Math.random() < dt * 14) {
+              spawnCigSmoke(w * 0.60, h * 0.72, 1);
+            }
+          }
+          if (state.sideAnim.time >= state.sideAnim.dur) {
+            state.sideAnim = null;
+            updateControls();
+          }
+        }
+
+        // Частицы пыли
+        for (const d of state.dust) {
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          if (d.y < 0) { d.y = 1; d.x = Math.random(); }
+          if (d.x < 0) d.x = 1;
+          if (d.x > 1) d.x = 0;
+        }
+
+        // Частицы дыма
+        for (let i = state.smoke.length - 1; i >= 0; i--) {
+          const s = state.smoke[i];
+          s.life += dt;
+          s.x += (s.vx + Math.sin(state.time * 1.4 + i) * 12) * dt;
+          s.y += s.vy * dt;
+          s.r += s.grow * dt;
+          if (s.life >= s.maxLife) state.smoke.splice(i, 1);
+        }
+
+        // Искры
+        for (let i = state.sparks.length - 1; i >= 0; i--) {
+          const sp = state.sparks[i];
+          sp.life += dt;
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          sp.vy += 420 * dt;
+          if (sp.life >= sp.maxLife) state.sparks.splice(i, 1);
+        }
+      }
+
+      /* ============================================================================
+         12. ОТРИСОВКА СЦЕНЫ НА CANVAS (ДЕТАЛИЗИРОВАННЫЙ НУАР)
+      ============================================================================ */
+
+      // Координаты плавающего прицела (при опьянении ощутимо «плывёт»)
+      function getDrunkAimOffset() {
+        const d = state.player.drunk;
+        const calmMult = state.player.calmTurns > 0 ? 0.55 : 1.0;
+        const amp = (d * 13 + 1.5) * calmMult;
+        return {
+          x: Math.sin(state.time * 2.4) * amp + Math.cos(state.time * 5.1) * amp * 0.35,
+          y: Math.cos(state.time * 1.9) * amp * 0.75 + Math.sin(state.time * 4.3) * amp * 0.3
+        };
+      }
+
+      // Рисуем фон подпольной комнаты и качающуюся лампу
+      function drawRoomAndLamp(g, w, h) {
+        // Тёмные стены с фактурой
+        const bgGrad = g.createRadialGradient(w * 0.5, h * 0.22, 20, w * 0.5, h * 0.45, Math.max(w, h) * 0.85);
+        bgGrad.addColorStop(0, '#2a1f18');
+        bgGrad.addColorStop(0.45, '#141010');
+        bgGrad.addColorStop(1, '#060507');
+        g.fillStyle = bgGrad;
+        g.fillRect(0, 0, w, h);
+
+        // Вертикальные полосы старых обоев / досок на задней стене
+        g.save();
+        g.strokeStyle = 'rgba(255, 225, 185, 0.025)';
+        g.lineWidth = 1;
+        const plankStep = Math.max(46, w / 18);
+        for (let x = 0; x < w; x += plankStep) {
+          g.beginPath();
+          g.moveTo(x, 0);
+          g.lineTo(x, h * 0.68);
+          g.stroke();
+        }
+        g.restore();
+
+        // Подвес и качающаяся лампа сверху
+        const pivotX = w * 0.5;
+        const pivotY = -12;
+        const cordLen = Math.min(72, h * 0.13);
+        const lampX = pivotX + Math.sin(state.lampAngle) * cordLen;
+        const lampY = pivotY + Math.cos(state.lampAngle) * cordLen;
+
+        // Конус тёплого света от лампы
+        const swayShift = Math.sin(state.lampAngle) * w * 0.32;
+        const coneGrad = g.createLinearGradient(lampX, lampY, w * 0.5 + swayShift, h * 0.96);
+        coneGrad.addColorStop(0, 'rgba(255, 212, 138, 0.30)');
+        coneGrad.addColorStop(0.35, 'rgba(240, 178, 96, 0.13)');
+        coneGrad.addColorStop(0.75, 'rgba(210, 145, 72, 0.05)');
+        coneGrad.addColorStop(1, 'rgba(210, 145, 72, 0)');
+
+        g.save();
+        g.beginPath();
+        g.moveTo(lampX - 24, lampY + 12);
+        g.lineTo(lampX + 24, lampY + 12);
+        g.lineTo(w * 0.92 + swayShift, h * 1.02);
+        g.lineTo(w * 0.08 + swayShift, h * 1.02);
+        g.closePath();
+        g.fillStyle = coneGrad;
+        g.fill();
+        g.restore();
+
+        // Шнур и абажур лампы
+        g.save();
+        g.strokeStyle = '#1b1817';
+        g.lineWidth = 2.5;
+        g.beginPath();
+        g.moveTo(pivotX, 0);
+        g.lineTo(lampX, lampY);
+        g.stroke();
+
+        g.translate(lampX, lampY);
+        g.rotate(-state.lampAngle * 0.7);
+        // Металлический колпак
+        g.fillStyle = '#1f2320';
+        g.strokeStyle = '#4e483d';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.moveTo(-10, -2);
+        g.lineTo(10, -2);
+        g.lineTo(32, 15);
+        g.lineTo(-32, 15);
+        g.closePath();
+        g.fill();
+        g.stroke();
+
+        // Светящаяся лампочка
+        const bulbGrad = g.createRadialGradient(0, 15, 2, 0, 15, 28);
+        bulbGrad.addColorStop(0, 'rgba(255, 248, 220, 1)');
+        bulbGrad.addColorStop(0.35, 'rgba(255, 210, 120, 0.75)');
+        bulbGrad.addColorStop(1, 'rgba(255, 190, 90, 0)');
+        g.fillStyle = bulbGrad;
+        g.beginPath();
+        g.arc(0, 15, 28, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
+
+      // Детализированная отрисовка револьвера (вид сбоку — для виска NPC, передачи, и т.д.)
+      function drawSideRevolver(g, x, y, scale, rotation, flipX, hammerCock = 0, muzzleFlash = 0) {
+        g.save();
+        g.translate(x, y);
+        g.rotate(rotation);
+        g.scale(flipX ? -scale : scale, scale);
+
+        // Рукоятка (тёмное дерево с насечкой)
+        g.fillStyle = '#4a2918';
+        g.strokeStyle = '#1a0e08';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.moveTo(-18, 4);
+        g.quadraticCurveTo(-28, 12, -32, 32);
+        g.lineTo(-18, 36);
+        g.quadraticCurveTo(-13, 20, -6, 10);
+        g.closePath();
+        g.fill();
+        g.stroke();
+
+        // Декоративная заклёпка рукояти
+        g.fillStyle = '#c5a265';
+        g.beginPath();
+        g.arc(-22, 22, 2.2, 0, Math.PI * 2);
+        g.fill();
+
+        // Курок (поворачивается назад при взводе!)
+        g.save();
+        g.translate(-12, -2);
+        g.rotate(-0.15 - hammerCock * 0.72);
+        g.fillStyle = '#7b828a';
+        g.strokeStyle = '#1d2024';
+        g.lineWidth = 1.2;
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.lineTo(-9, -8);
+        g.lineTo(-4, -12);
+        g.lineTo(3, -3);
+        g.closePath();
+        g.fill();
+        g.stroke();
+        g.restore();
+
+        // Спусковая скоба и курок
+        g.strokeStyle = '#3b4046';
+        g.lineWidth = 2.2;
+        g.beginPath();
+        g.arc(-2, 13, 7, 0, Math.PI);
+        g.stroke();
+        g.beginPath();
+        g.moveTo(-1, 8);
+        g.lineTo(-3, 15);
+        g.stroke();
+
+        // Стальная рама
+        const metalGrad = g.createLinearGradient(0, -10, 0, 12);
+        metalGrad.addColorStop(0, '#8a929c');
+        metalGrad.addColorStop(0.45, '#4b5058');
+        metalGrad.addColorStop(1, '#26292e');
+        g.fillStyle = metalGrad;
+        g.strokeStyle = '#15171a';
+        g.lineWidth = 1.4;
+        g.beginPath();
+        g.moveTo(-16, -5);
+        g.lineTo(14, -7);
+        g.lineTo(14, 9);
+        g.lineTo(-14, 9);
+        g.closePath();
+        g.fill();
+        g.stroke();
+
+        // Рифлёный барабан (6 камор)
+        const cylGrad = g.createLinearGradient(0, -8, 0, 8);
+        cylGrad.addColorStop(0, '#9ea6b0');
+        cylGrad.addColorStop(0.5, '#555b64');
+        cylGrad.addColorStop(1, '#282b30');
+        g.fillStyle = cylGrad;
+        g.fillRect(-7, -7, 17, 14);
+        g.strokeRect(-7, -7, 17, 14);
+        // Канавки барабана
+        g.fillStyle = 'rgba(0,0,0,0.35)';
+        g.fillRect(-5, -5, 13, 2.2);
+        g.fillRect(-5, 0, 13, 2.2);
+        g.fillRect(-5, 4.5, 13, 1.8);
+
+        // Длинный восьмигранный ствол
+        g.fillStyle = metalGrad;
+        g.fillRect(14, -7, 36, 9);
+        g.strokeRect(14, -7, 36, 9);
+        // Подствольный стержень экстрактора
+        g.fillStyle = '#3c4047';
+        g.fillRect(14, 2, 26, 3.5);
+        // Мушка на конце ствола
+        g.fillStyle = '#23262b';
+        g.beginPath();
+        g.moveTo(45, -7);
+        g.lineTo(50, -7);
+        g.lineTo(48, -12);
+        g.closePath();
+        g.fill();
+        // Светлый блик вдоль ствола
+        g.strokeStyle = 'rgba(255,255,255,0.35)';
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(15, -5);
+        g.lineTo(48, -5);
+        g.stroke();
+
+        // Вспышка выстрела из дула
+        if (muzzleFlash > 0.05) {
+          g.save();
+          g.translate(52, -3);
+          const r = (24 + muzzleFlash * 28);
+          const fGrad = g.createRadialGradient(0, 0, 2, 0, 0, r);
+          fGrad.addColorStop(0, 'rgba(255, 255, 240, 1)');
+          fGrad.addColorStop(0.35, `rgba(255, 195, 70, ${muzzleFlash})`);
+          fGrad.addColorStop(0.75, `rgba(255, 95, 25, ${muzzleFlash * 0.5})`);
+          fGrad.addColorStop(1, 'rgba(255, 50, 0, 0)');
+          g.fillStyle = fGrad;
+          g.beginPath();
+          g.arc(0, 0, r, 0, Math.PI * 2);
+          g.fill();
+          g.restore();
+        }
+
+        g.restore();
+      }
+
+      // Фронтальный вид револьвера (когда NPC целится ПРЯМО В ИГРОКА!)
+      function drawFrontRevolver(g, x, y, scale, muzzleFlash = 0) {
+        g.save();
+        g.translate(x, y);
+        g.scale(scale, scale);
+
+        // Тень и кулак, сжимающий рукоять
+        g.fillStyle = '#b98d70';
+        g.strokeStyle = '#3e271c';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.ellipse(0, 16, 15, 12, 0, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+
+        // Фронтальный силуэт барабана (видны контуры 6 камор)
+        g.fillStyle = '#4f555e';
+        g.strokeStyle = '#14161a';
+        g.lineWidth = 1.8;
+        g.beginPath();
+        g.arc(0, 2, 16, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + state.cylAngle;
+          g.fillStyle = '#15171c';
+          g.beginPath();
+          g.arc(Math.cos(a) * 9.5, 2 + Math.sin(a) * 9.5, 3.1, 0, Math.PI * 2);
+          g.fill();
+        }
+
+        // Тёмное дуло, смотрящее прямо в экран
+        g.fillStyle = '#6c737d';
+        g.beginPath();
+        g.arc(0, -10, 9.5, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+
+        g.fillStyle = '#070709';
+        g.beginPath();
+        g.arc(0, -10, 5.8, 0, Math.PI * 2);
+        g.fill();
+
+        // Мушка сверху ствола
+        g.fillStyle = '#25282e';
+        g.fillRect(-2, -23, 4, 6);
+
+        // Вспышка в лицо игроку!
+        if (muzzleFlash > 0.05) {
+          const r = 45 + muzzleFlash * 55;
+          const fg = g.createRadialGradient(0, -10, 4, 0, -10, r);
+          fg.addColorStop(0, 'rgba(255,255,245,1)');
+          fg.addColorStop(0.4, `rgba(255,190,65,${muzzleFlash})`);
+          fg.addColorStop(1, 'rgba(255,70,15,0)');
+          g.fillStyle = fg;
+          g.beginPath();
+          g.arc(0, -10, r, 0, Math.PI * 2);
+          g.fill();
+        }
+
+        g.restore();
+      }
+
+      // Отрисовка одного NPC с живой мимикой, глазами, руками и анимацией револьвера
+      function drawNpc(g, npc, w, h, tableY) {
+        const count = state.npcs.length;
+        const margin = count === 1 ? 0.5 : (count === 2 ? 0.30 : (count === 3 ? 0.20 : 0.14));
+        const t = count === 1 ? 0.5 : npc.slotIndex / (count - 1);
+        const baseX = lerp(w * margin, w * (1 - margin), t);
+        // Лёгкая дуга полукругом вокруг стола
+        const archOffset = count > 1 ? Math.sin(t * Math.PI) * -18 : -10;
+        const scale = clamp(Math.min(w / (count * 225 + 120), h / 540), 0.58, 1.08);
+
+        const breath = npc.alive ? Math.sin(npc.breathPhase) * 2.5 * scale : 0;
+        const recoilY = npc.recoil * 16 * scale;
+        const slumpY = easeInOutQuad(npc.slump) * 115 * scale;
+        const slumpRot = easeInOutQuad(npc.slump) * (npc.slotIndex % 2 === 0 ? -0.35 : 0.35);
+
+        const cx = baseX;
+        const cy = tableY + archOffset + 12 * scale + recoilY + slumpY;
+        const headY = cy - 92 * scale + breath;
+
+        npc.screenX = cx;
+        npc.screenY = cy;
+        npc.headY = headY;
+        npc.scale = scale;
+        npc.hitBox = {
+          x: cx - 64 * scale,
+          y: headY - 56 * scale,
+          w: 128 * scale,
+          h: 175 * scale
+        };
+
+        // Проверяем, является ли NPC активным стрелком в анимации
+        const isShooter = state.anim && state.anim.type === 'shot' && state.anim.shooterId === npc.id;
+        const isCurrentTurn = getCurrentActorId() === npc.id && npc.alive;
+        const isTargetHover = state.hoveredNpcId === npc.id && (state.phase === 'idle' || state.phase === 'targetSelect') && getCurrentActorId() === 'player';
+
+        g.save();
+        g.translate(cx, cy);
+        g.rotate(slumpRot);
+
+        // Мягкая подсветка активного NPC
+        if (isCurrentTurn && !npc.slump) {
+          const glow = g.createRadialGradient(0, -65 * scale, 10, 0, -65 * scale, 95 * scale);
+          glow.addColorStop(0, 'rgba(217, 167, 90, 0.22)');
+          glow.addColorStop(1, 'rgba(217, 167, 90, 0)');
+          g.fillStyle = glow;
+          g.beginPath();
+          g.arc(0, -65 * scale, 95 * scale, 0, Math.PI * 2);
+          g.fill();
+        }
+
+        // Тень на фоне / стуле
+        g.fillStyle = 'rgba(0,0,0,0.45)';
+        g.beginPath();
+        g.ellipse(0, -45 * scale, 56 * scale, 72 * scale, 0, 0, Math.PI * 2);
+        g.fill();
+
+        // Плечи и пиджак/плащ
+        g.fillStyle = npc.coatColor;
+        g.strokeStyle = 'rgba(0,0,0,0.7)';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(-62 * scale, 15 * scale);
+        g.quadraticCurveTo(-58 * scale, -44 * scale + breath, -22 * scale, -52 * scale + breath);
+        g.lineTo(22 * scale, -52 * scale + breath);
+        g.quadraticCurveTo(58 * scale, -44 * scale + breath, 62 * scale, 15 * scale);
+        g.closePath();
+        g.fill();
+        g.stroke();
+
+        // Воротник и рубашка
+        g.fillStyle = npc.shirtColor;
+        g.beginPath();
+        g.moveTo(-18 * scale, -52 * scale + breath);
+        g.lineTo(0, -14 * scale + breath);
+        g.lineTo(18 * scale, -52 * scale + breath);
+        g.closePath();
+        g.fill();
+
+        // Лацканы пиджака/плаща
+        g.strokeStyle = 'rgba(255,255,255,0.08)';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.moveTo(-18 * scale, -52 * scale + breath);
+        g.lineTo(-24 * scale, -26 * scale + breath);
+        g.lineTo(0, -10 * scale + breath);
+        g.lineTo(24 * scale, -26 * scale + breath);
+        g.lineTo(18 * scale, -52 * scale + breath);
+        g.stroke();
+
+        // Галстук у Виктора
+        if (npc.style === 'fedora') {
+          g.fillStyle = '#73211d';
+          g.beginPath();
+          g.moveTo(-4 * scale, -46 * scale + breath);
+          g.lineTo(4 * scale, -46 * scale + breath);
+          g.lineTo(6 * scale, -14 * scale + breath);
+          g.lineTo(0, -8 * scale + breath);
+          g.lineTo(-6 * scale, -14 * scale + breath);
+          g.closePath();
+          g.fill();
+        }
+
+        // Шея
+        g.fillStyle = '#a97f64';
+        g.fillRect(-10 * scale, -66 * scale + breath, 20 * scale, 18 * scale);
+
+        // Голова (лёгкий наклон при прицеливании или панике)
+        let headTilt = 0;
+        if (isShooter && state.anim.isSelf) {
+          const ph = state.anim.phases[state.anim.phaseIdx]?.name;
+          if (ph === 'aim' || ph === 'cock') headTilt = -0.14;
+        } else if (npc.expression === 'panic') {
+          headTilt = Math.sin(state.time * 18) * 0.03;
+        }
+
+        g.save();
+        g.translate(0, -92 * scale + breath);
+        g.rotate(headTilt);
+
+        // Уши
+        g.fillStyle = '#b78b6e';
+        g.beginPath();
+        g.ellipse(-26 * scale, 2 * scale, 5.5 * scale, 9 * scale, 0, 0, Math.PI * 2);
+        g.ellipse(26 * scale, 2 * scale, 5.5 * scale, 9 * scale, 0, 0, Math.PI * 2);
+        g.fill();
+
+        // Контур лица с нуарным светотеневым градиентом от лампы
+        const faceGrad = g.createRadialGradient(0, -14 * scale, 4, 0, 4 * scale, 36 * scale);
+        faceGrad.addColorStop(0, npc.skinColor);
+        faceGrad.addColorStop(0.75, '#a4795d');
+        faceGrad.addColorStop(1, '#6b4938');
+        g.fillStyle = faceGrad;
+        g.strokeStyle = 'rgba(20,12,10,0.65)';
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.ellipse(0, 0, 26 * scale, 33 * scale, 0, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+
+        // Волосы (если без шляпы/кепки)
+        if (npc.style === 'scar' || npc.style === 'trench') {
+          g.fillStyle = npc.hairColor;
+          g.beginPath();
+          g.moveTo(-26 * scale, -8 * scale);
+          g.quadraticCurveTo(-24 * scale, -36 * scale, 0, -35 * scale);
+          g.quadraticCurveTo(24 * scale, -36 * scale, 26 * scale, -8 * scale);
+          g.quadraticCurveTo(14 * scale, -22 * scale, 0, -20 * scale);
+          g.quadraticCurveTo(-14 * scale, -22 * scale, -26 * scale, -8 * scale);
+          g.fill();
+        }
+
+        // Шрам Бориса
+        if (npc.style === 'scar') {
+          g.strokeStyle = '#7c2a2a';
+          g.lineWidth = 2.4 * scale;
+          g.lineCap = 'round';
+          g.beginPath();
+          g.moveTo(-14 * scale, -14 * scale);
+          g.lineTo(-7 * scale, 12 * scale);
+          g.stroke();
+        }
+
+        // Вычисление направления взгляда (глаза следят за револьвером / игроком)
+        let lookX = 0;
+        let lookY = 0;
+        if (isShooter && state.anim.isSelf) {
+          lookX = 2.6 * scale; // косится на дуло у своего виска!
+          lookY = -0.5 * scale;
+        } else if (state.pointer.inside) {
+          lookX = clamp((state.pointer.x - cx) / 220, -1, 1) * 2.4 * scale;
+          lookY = clamp((state.pointer.y - headY) / 220, -1, 1) * 1.6 * scale;
+        }
+
+        // Глаза и мимика
+        const isSquintSelf = isShooter && state.anim.isSelf && state.anim.phases[state.anim.phaseIdx]?.name === 'cock';
+        const eyesClosed = !npc.alive || npc.isBlinking || isSquintSelf || npc.expression === 'hurt';
+
+        const eyeY = -3 * scale;
+        const drawEye = (ex) => {
+          if (eyesClosed) {
+            g.strokeStyle = '#241713';
+            g.lineWidth = 2.2 * scale;
+            g.beginPath();
+            if (isSquintSelf || npc.expression === 'hurt') {
+              // Крепко зажмурился!
+              g.moveTo(ex - 6 * scale, eyeY - 2 * scale);
+              g.lineTo(ex + 5 * scale, eyeY + 1 * scale);
+              g.moveTo(ex - 5 * scale, eyeY + 2 * scale);
+              g.lineTo(ex + 6 * scale, eyeY - 1 * scale);
+            } else {
+              g.moveTo(ex - 5.5 * scale, eyeY);
+              g.quadraticCurveTo(ex, eyeY + 2.5 * scale, ex + 5.5 * scale, eyeY);
+            }
+            g.stroke();
+          } else {
+            const eyeH = npc.expression === 'panic' ? 5.2 * scale : 3.6 * scale;
+            g.fillStyle = '#f1ebe2';
+            g.beginPath();
+            g.ellipse(ex, eyeY, 5.5 * scale, eyeH, 0, 0, Math.PI * 2);
+            g.fill();
+            // Зрачок
+            g.fillStyle = '#181210';
+            g.beginPath();
+            g.arc(ex + lookX, eyeY + lookY, (npc.expression === 'panic' ? 1.8 : 2.3) * scale, 0, Math.PI * 2);
+            g.fill();
+          }
+        };
+        drawEye(-10.5 * scale);
+        drawEye(10.5 * scale);
+
+        // Брови
+        g.strokeStyle = npc.hairColor;
+        g.lineWidth = 2.5 * scale;
+        g.lineCap = 'round';
+        const browRaise = npc.expression === 'panic' ? -4 * scale : (npc.expression === 'nervous' ? -2 * scale : 0);
+        const browFrown = npc.style === 'scar' ? 2.5 * scale : 0;
+        g.beginPath();
+        g.moveTo(-16 * scale, -11 * scale + browRaise);
+        g.lineTo(-5 * scale, -10 * scale + browRaise + browFrown);
+        g.moveTo(16 * scale, -11 * scale + browRaise);
+        g.lineTo(5 * scale, -10 * scale + browRaise + browFrown);
+        g.stroke();
+
+        // Нос
+        g.strokeStyle = 'rgba(65, 38, 28, 0.55)';
+        g.lineWidth = 1.6 * scale;
+        g.beginPath();
+        g.moveTo(0, -3 * scale);
+        g.lineTo(-2 * scale, 8 * scale);
+        g.lineTo(3 * scale, 9 * scale);
+        g.stroke();
+
+        // Рот (спокойный / ухмылка / паника / боль)
+        g.strokeStyle = '#3d201a';
+        g.lineWidth = 2.1 * scale;
+        g.beginPath();
+        if (!npc.alive) {
+          g.moveTo(-7 * scale, 18 * scale);
+          g.lineTo(7 * scale, 18 * scale);
+        } else if (npc.expression === 'smirk') {
+          g.moveTo(-8 * scale, 18 * scale);
+          g.quadraticCurveTo(2 * scale, 21 * scale, 11 * scale, 14 * scale);
+        } else if (npc.expression === 'panic' || npc.expression === 'hurt') {
+          g.fillStyle = '#2d1210';
+          g.ellipse(0, 19 * scale, 6.5 * scale, 4.5 * scale, 0, 0, Math.PI * 2);
+          g.fill();
+        } else if (npc.expression === 'nervous') {
+          g.moveTo(-8 * scale, 18 * scale);
+          g.quadraticCurveTo(0, 15.5 * scale, 8 * scale, 18.5 * scale);
+        } else {
+          g.moveTo(-8 * scale, 18 * scale);
+          g.quadraticCurveTo(0, 19.2 * scale, 8 * scale, 17.5 * scale);
+        }
+        g.stroke();
+
+        // Сигаретка в углу рта у Сергея
+        if (npc.style === 'cap' && npc.alive) {
+          g.save();
+          g.translate(9 * scale, 18 * scale);
+          g.rotate(0.22);
+          g.fillStyle = '#e5ded4';
+          g.fillRect(0, -1.5 * scale, 15 * scale, 3 * scale);
+          g.fillStyle = '#ff6a1a';
+          g.fillRect(14 * scale, -1.5 * scale, 2.5 * scale, 3 * scale);
+          g.restore();
+        }
+
+        // Очки у Сергея (круглые) и Антона (тёмные нуарные с бликом от лампы)
+        if (npc.style === 'cap') {
+          g.strokeStyle = '#c8c0b0';
+          g.lineWidth = 1.5 * scale;
+          g.beginPath();
+          g.arc(-10.5 * scale, eyeY, 7 * scale, 0, Math.PI * 2);
+          g.stroke();
+          g.beginPath();
+          g.arc(10.5 * scale, eyeY, 7 * scale, 0, Math.PI * 2);
+          g.stroke();
+          g.beginPath();
+          g.moveTo(-3.5 * scale, eyeY);
+          g.lineTo(3.5 * scale, eyeY);
+          g.stroke();
+        } else if (npc.style === 'trench') {
+          g.fillStyle = 'rgba(10, 12, 18, 0.92)';
+          g.strokeStyle = '#737885';
+          g.lineWidth = 1.4 * scale;
+          const drawShade = (sx) => {
+            g.beginPath();
+            g.roundRect(sx - 9 * scale, eyeY - 5 * scale, 18 * scale, 10.5 * scale, 3 * scale);
+            g.fill();
+            g.stroke();
+            // Блик на очках, двигающийся от лампы
+            g.strokeStyle = 'rgba(255, 224, 165, 0.35)';
+            g.lineWidth = 1.6 * scale;
+            g.beginPath();
+            g.moveTo(sx - 5 * scale + state.lampAngle * 14, eyeY - 3 * scale);
+            g.lineTo(sx - 1 * scale + state.lampAngle * 14, eyeY + 3 * scale);
+            g.stroke();
+            g.strokeStyle = '#737885';
+          };
+          drawShade(-10.5 * scale);
+          drawShade(10.5 * scale);
+          g.beginPath();
+          g.moveTo(-1.5 * scale, eyeY - 1 * scale);
+          g.lineTo(1.5 * scale, eyeY - 1 * scale);
+          g.stroke();
+        }
+
+        // Капли нервного пота при напряжении
+        const isStressed = npc.alive && (npc.expression === 'nervous' || npc.expression === 'panic' || (isShooter && state.anim.isSelf));
+        if (isStressed) {
+          const sy = -18 * scale + npc.sweatDrop * 24 * scale;
+          const sa = Math.sin(npc.sweatDrop * Math.PI) * 0.85;
+          g.fillStyle = `rgba(185, 225, 255, ${sa})`;
+          g.beginPath();
+          g.ellipse(-19 * scale, sy, 2.2 * scale, 3.8 * scale, 0, 0, Math.PI * 2);
+          g.fill();
+        }
+
+        // Головные уборы: Шляпа Виктора / Кепка Сергея
+        if (npc.style === 'fedora') {
+          g.fillStyle = '#1b1d26';
+          g.strokeStyle = '#0d0e12';
+          g.lineWidth = 1.5;
+          // Поля шляпы
+          g.beginPath();
+          g.ellipse(0, -21 * scale, 40 * scale, 8 * scale, -0.05, 0, Math.PI * 2);
+          g.fill();
+          g.stroke();
+          // Тулья
+          g.beginPath();
+          g.moveTo(-24 * scale, -21 * scale);
+          g.lineTo(-19 * scale, -44 * scale);
+          g.quadraticCurveTo(0, -49 * scale, 19 * scale, -44 * scale);
+          g.lineTo(24 * scale, -21 * scale);
+          g.closePath();
+          g.fill();
+          g.stroke();
+          // Лента
+          g.fillStyle = '#b5843c';
+          g.fillRect(-22 * scale, -28 * scale, 44 * scale, 5 * scale);
+        } else if (npc.style === 'cap') {
+          g.fillStyle = '#2d352e';
+          g.strokeStyle = '#141815';
+          g.lineWidth = 1.5;
+          g.beginPath();
+          g.moveTo(-28 * scale, -18 * scale);
+          g.quadraticCurveTo(0, -46 * scale, 28 * scale, -18 * scale);
+          g.closePath();
+          g.fill();
+          g.stroke();
+          // Козырёк
+          g.fillStyle = '#1b201c';
+          g.beginPath();
+          g.ellipse(4 * scale, -18 * scale, 29 * scale, 5.5 * scale, 0.06, 0, Math.PI * 2);
+          g.fill();
+        }
+
+        g.restore(); // Конец головы
+
+        // Руки на столе (если NPC НЕ держит сейчас револьвер)
+        if (!isShooter) {
+          g.fillStyle = '#b78b6e';
+          g.strokeStyle = '#3c251b';
+          g.lineWidth = 1.5;
+          g.beginPath();
+          g.ellipse(-38 * scale, 8 * scale, 13 * scale, 8 * scale, 0.2, 0, Math.PI * 2);
+          g.ellipse(38 * scale, 8 * scale, 13 * scale, 8 * scale, -0.2, 0, Math.PI * 2);
+          g.fill();
+          g.stroke();
+        }
+
+        g.restore(); // Конец тела NPC
+
+        // Плашка имени и HP над/под NPC (если живой — чёткая, если выбыл — приглушённая)
+        drawNpcBadge(g, npc, cx, headY - (npc.style === 'fedora' ? 66 : 52) * scale, scale, isCurrentTurn, isTargetHover);
+
+        // Прицельный маркер при выборе цели
+        if (npc.alive && ((state.phase === 'targetSelect') || isTargetHover)) {
+          drawTargetReticle(g, cx, headY + 12 * scale, scale, isTargetHover);
+        }
+
+        // Облачко реплики NPC
+        if (npc.speech && npc.speechTimer > 0) {
+          drawSpeechBubble(g, cx, headY - (npc.style === 'fedora' ? 98 : 84) * scale, npc.speech, w);
+        }
+      }
+
+      // Детализированная анимация руки NPC с револьвером (рисуется ПОВЕРХ всех NPC и стола!)
+      function drawNpcRevolverAction(g, w, h, tableY) {
+        if (!state.anim || state.anim.type !== 'shot' || state.anim.isPlayer) return;
+        const anim = state.anim;
+        const npc = getNpcById(anim.shooterId);
+        if (!npc) return;
+
+        const cur = anim.phases[anim.phaseIdx];
+        const p = clamp(anim.phaseTime / cur.dur, 0, 1);
+        const s = npc.scale;
+
+        const tableCenter = { x: w * 0.5, y: tableY + 52 };
+        const shoulder = { x: npc.screenX + 42 * s, y: npc.screenY - 36 * s };
+
+        // Вычисляем уровень дрожи руки в зависимости от вероятности патрона
+        const danger = getRemainingBullets() / getRemainingChambers();
+        const trembleAmp = (cur.name === 'aim' || cur.name === 'cock')
+          ? (1.5 + danger * 5.5) * s
+          : 0;
+        const jx = (Math.random() - 0.5) * trembleAmp;
+        const jy = (Math.random() - 0.5) * trembleAmp;
+
+        const muzzleFlash = (cur.name === 'fire' && anim.firedResult === 'live' && p < 0.25)
+          ? (1 - p / 0.25)
+          : 0;
+
+        // Вспомогательная рисовка руки (рукав + кисть) от плеча к точке захвата
+        const drawArm = (hx, hy) => {
+          g.save();
+          // Рукав
+          g.strokeStyle = npc.coatColor;
+          g.lineWidth = 22 * s;
+          g.lineCap = 'round';
+          g.beginPath();
+          g.moveTo(shoulder.x, shoulder.y);
+          const midX = lerp(shoulder.x, hx, 0.5) + 18 * s;
+          const midY = lerp(shoulder.y, hy, 0.5) + 16 * s;
+          g.quadraticCurveTo(midX, midY, hx, hy);
+          g.stroke();
+
+          // Контур рукава
+          g.strokeStyle = 'rgba(0,0,0,0.5)';
+          g.lineWidth = 2;
+          g.stroke();
+
+          // Кисть руки
+          g.fillStyle = npc.skinColor;
+          g.strokeStyle = '#3a2419';
+          g.lineWidth = 1.5;
+          g.beginPath();
+          g.arc(hx, hy, 10.5 * s, 0, Math.PI * 2);
+          g.fill();
+          g.stroke();
+          g.restore();
+        };
+
+        // Позиции для разных фаз
+        if (cur.name === 'pickup') {
+          const e = easeInOutQuad(p);
+          const gx = lerp(tableCenter.x, npc.screenX + 54 * s, e);
+          const gy = lerp(tableCenter.y, npc.screenY - 12 * s, e);
+          drawArm(gx, gy);
+          drawSideRevolver(g, gx, gy, 0.95 * s, lerp(0.15, -0.35, e), true, 0, 0);
+          return;
+        }
+
+        if (cur.name === 'spin') {
+          const gx = npc.screenX + 52 * s;
+          const gy = npc.screenY - 22 * s;
+          drawArm(gx, gy);
+          const wobble = Math.sin(p * Math.PI * 6) * 0.12;
+          drawSideRevolver(g, gx, gy, 1.0 * s, -0.25 + wobble, true, 0, 0);
+          // Визуальное кольцо вращения барабана
+          g.save();
+          g.strokeStyle = 'rgba(242, 201, 125, 0.55)';
+          g.lineWidth = 2;
+          g.setLineDash([5, 5]);
+          g.beginPath();
+          g.arc(gx, gy, 22 * s, state.time * 18, state.time * 18 + Math.PI * 1.4);
+          g.stroke();
+          g.restore();
+          return;
+        }
+
+        if (cur.name === 'putdown') {
+          const e = easeInOutQuad(p);
+          const gx = lerp(npc.screenX + 50 * s, tableCenter.x, e);
+          const gy = lerp(npc.screenY - 18 * s, tableCenter.y, e);
+          drawArm(gx, gy);
+          drawSideRevolver(g, gx, gy, 0.95 * s, lerp(-0.25, 0.1, e), true, 0, 0);
+          return;
+        }
+
+        // Фазы AIM, COCK, FIRE:
+        const aimProg = cur.name === 'aim' ? easeOutCubic(p) : 1;
+        const recoilKick = (cur.name === 'fire' && anim.firedResult === 'live')
+          ? Math.sin(Math.min(1, p * 3.5) * Math.PI) * 18 * s
+          : (cur.name === 'fire' ? Math.sin(Math.min(1, p * 5) * Math.PI) * 3 * s : 0);
+
+        if (anim.isSelf) {
+          // КЛЮЧЕВАЯ АНИМАЦИЯ: NPC подносит дуло револьвера ПРЯМО К СВОЕМУ ВИСКУ!
+          const startX = npc.screenX + 54 * s;
+          const startY = npc.screenY - 18 * s;
+          // Точка у правого виска NPC (ствол направлен влево прямо в висок)
+          const templeGunX = npc.screenX + 66 * s + jx + recoilKick;
+          const templeGunY = npc.headY + 2 * s + jy - recoilKick * 0.35;
+
+          const gx = lerp(startX, templeGunX, aimProg);
+          const gy = lerp(startY, templeGunY, aimProg);
+          const rot = lerp(-0.35, 0.04, aimProg) - recoilKick * 0.012;
+
+          // Рука к рукояти
+          drawArm(gx + 16 * s, gy + 14 * s);
+          // Сам револьвер, повёрнутый дулом влево прямо к виску!
+          drawSideRevolver(g, gx, gy, 0.98 * s, rot, true, state.hammerAngle, muzzleFlash);
+        } else if (anim.targetId === 'player') {
+          // NPC резко наводит ствол ПРЯМО В ИГРОКА (в камеру)!
+          const startX = npc.screenX + 50 * s;
+          const startY = npc.screenY - 16 * s;
+          const aimX = npc.screenX + jx * 1.2;
+          const aimY = npc.headY + 34 * s + jy * 1.2 - recoilKick * 0.8;
+
+          const gx = lerp(startX, aimX, aimProg);
+          const gy = lerp(startY, aimY, aimProg);
+
+          drawArm(gx, gy + 14 * s);
+          if (aimProg > 0.45) {
+            const frontScale = lerp(0.95, 1.45, (aimProg - 0.45) / 0.55) * s;
+            drawFrontRevolver(g, gx, gy, frontScale, muzzleFlash);
+          } else {
+            drawSideRevolver(g, gx, gy, 1.0 * s, -0.15, true, state.hammerAngle, 0);
+          }
+        } else {
+          // NPC целится в другого NPC за столом!
+          const targetNpc = getNpcById(anim.targetId);
+          if (!targetNpc) return;
+          const dir = targetNpc.screenX < npc.screenX ? -1 : 1;
+          const startX = npc.screenX + 46 * s;
+          const startY = npc.screenY - 16 * s;
+          const aimX = npc.screenX + dir * 56 * s + jx - dir * recoilKick;
+          const aimY = npc.headY + 12 * s + jy;
+
+          const gx = lerp(startX, aimX, aimProg);
+          const gy = lerp(startY, aimY, aimProg);
+          const angle = Math.atan2(targetNpc.headY - gy, targetNpc.screenX - gx);
+
+          drawArm(gx - dir * 14 * s, gy + 10 * s);
+          if (dir < 0) {
+            drawSideRevolver(g, gx, gy, 0.98 * s, angle - Math.PI, true, state.hammerAngle, muzzleFlash);
+          } else {
+            drawSideRevolver(g, gx, gy, 0.98 * s, angle, false, state.hammerAngle, muzzleFlash);
+          }
+        }
+      }
+
+      // Плашка имени и HP над NPC
+      function drawNpcBadge(g, npc, x, y, s, isTurn, isHover) {
+        g.save();
+        const text = npc.name;
+        g.font = `600 ${Math.round(13 * Math.max(0.85, s))}px Inter, sans-serif`;
+        const tw = g.measureText(text).width;
+        const bw = Math.max(tw + 26, 108);
+        const bh = 38;
+        const bx = x - bw / 2;
+        const by = y - bh / 2;
+
+        g.fillStyle = !npc.alive
+          ? 'rgba(18, 15, 16, 0.65)'
+          : (isHover ? 'rgba(155, 35, 28, 0.9)' : 'rgba(14, 12, 14, 0.84)');
+        g.strokeStyle = !npc.alive
+          ? 'rgba(120, 110, 110, 0.3)'
+          : (isTurn ? 'rgba(242, 201, 125, 0.85)' : (isHover ? '#ff8b80' : 'rgba(217, 167, 90, 0.35)'));
+        g.lineWidth = isTurn || isHover ? 1.8 : 1;
+
+        g.beginPath();
+        g.roundRect(bx, by, bw, bh, 10);
+        g.fill();
+        g.stroke();
+
+        // Имя
+        g.fillStyle = npc.alive ? '#f4eadc' : '#7d7570';
+        g.textAlign = 'center';
+        g.textBaseline = 'top';
+        g.fillText(text, x, by + 5);
+
+        // Сердечки живучести или «ВЫБЫЛ»
+        if (npc.alive) {
+          let hStr = '';
+          for (let i = 0; i < npc.maxHp; i++) hStr += i < npc.hp ? '♥' : '♡';
+          g.fillStyle = '#f2685e';
+          g.font = '700 13px Inter, sans-serif';
+          g.fillText(hStr, x, by + 21);
+        } else {
+          g.fillStyle = '#9a8f88';
+          g.font = '700 10px Inter, sans-serif';
+          g.fillText('ВЫБЫЛ', x, by + 22);
+        }
+        g.restore();
+      }
+
+      // Прицел поверх выбранного NPC (учитывает шатание от водки!)
+      function drawTargetReticle(g, x, y, s, hovered) {
+        const drift = getDrunkAimOffset();
+        const rx = x + drift.x * (hovered ? 1.0 : 0.45);
+        const ry = y + drift.y * (hovered ? 1.0 : 0.45);
+        const r = (hovered ? 34 : 28) * s + Math.sin(state.time * 7) * 3;
+
+        g.save();
+        g.translate(rx, ry);
+        g.strokeStyle = hovered ? '#ff584a' : 'rgba(242, 201, 125, 0.72)';
+        g.lineWidth = hovered ? 2.4 : 1.6;
+
+        g.beginPath();
+        g.arc(0, 0, r, 0, Math.PI * 2);
+        g.stroke();
+
+        // Перекрестие
+        const gap = r * 0.42;
+        const ext = r * 1.32;
+        g.beginPath();
+        g.moveTo(-ext, 0); g.lineTo(-gap, 0);
+        g.moveTo(gap, 0); g.lineTo(ext, 0);
+        g.moveTo(0, -ext); g.lineTo(0, -gap);
+        g.moveTo(0, gap); g.lineTo(0, ext);
+        g.stroke();
+
+        if (hovered) {
+          g.fillStyle = '#ff584a';
+          g.beginPath();
+          g.arc(0, 0, 3.2, 0, Math.PI * 2);
+          g.fill();
+        }
+        g.restore();
+      }
+
+      // Облачко реплики над головой NPC
+      function drawSpeechBubble(g, x, y, text, canvasW) {
+        g.save();
+        g.font = '500 13px Inter, sans-serif';
+        const padX = 12;
+        const tw = g.measureText(text).width;
+        const bw = tw + padX * 2;
+        const bh = 28;
+        const clampedX = clamp(x, bw / 2 + 10, canvasW - bw / 2 - 10);
+        const by = Math.max(12, y - bh / 2);
+
+        g.fillStyle = 'rgba(246, 238, 224, 0.95)';
+        g.strokeStyle = 'rgba(40, 28, 22, 0.8)';
+        g.lineWidth = 1.5;
+
+        g.beginPath();
+        g.roundRect(clampedX - bw / 2, by, bw, bh, 10);
+        g.fill();
+        g.stroke();
+
+        // Хвостик облачка
+        g.beginPath();
+        g.moveTo(clamp(x, clampedX - bw / 2 + 14, clampedX + bw / 2 - 14) - 6, by + bh);
+        g.lineTo(clamp(x, clampedX - bw / 2 + 14, clampedX + bw / 2 - 14), by + bh + 7);
+        g.lineTo(clamp(x, clampedX - bw / 2 + 14, clampedX + bw / 2 - 14) + 6, by + bh);
+        g.closePath();
+        g.fill();
+
+        g.fillStyle = '#1b1412';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(text, clampedX, by + bh / 2);
+        g.restore();
+      }
+
+      // Отрисовка деревянно-суконного стола, револьвера в центре, водки слева и сигарет справа
+      function drawTableAndProps(g, w, h, tableY) {
+        // Край стола из тёмного дуба
+        const woodGrad = g.createLinearGradient(0, tableY, 0, h);
+        woodGrad.addColorStop(0, '#362218');
+        woodGrad.addColorStop(0.14, '#241610');
+        woodGrad.addColorStop(1, '#120a07');
+        g.fillStyle = woodGrad;
+        g.beginPath();
+        g.moveTo(-20, tableY + 12);
+        g.quadraticCurveTo(w * 0.5, tableY - 26, w + 20, tableY + 12);
+        g.lineTo(w + 20, h + 20);
+        g.lineTo(-20, h + 20);
+        g.closePath();
+        g.fill();
+
+        // Зелёное потёртое сукно в центре
+        const feltGrad = g.createRadialGradient(w * 0.5 + Math.sin(state.lampAngle) * 70, tableY + 60, 20, w * 0.5, tableY + 90, w * 0.52);
+        feltGrad.addColorStop(0, '#274636');
+        feltGrad.addColorStop(0.55, '#172b21');
+        feltGrad.addColorStop(1, '#0d1913');
+        g.fillStyle = feltGrad;
+        g.strokeStyle = '#5c3c28';
+        g.lineWidth = 3;
+        g.beginPath();
+        g.ellipse(w * 0.5, tableY + h * 0.24, w * 0.44, h * 0.23, 0, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+
+        // Золотистая потертая каёмка сукна
+        g.strokeStyle = 'rgba(217, 167, 90, 0.22)';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.ellipse(w * 0.5, tableY + h * 0.24, w * 0.41, h * 0.20, 0, 0, Math.PI * 2);
+        g.stroke();
+
+        // Револьвер, лежащий в центре стола (если его сейчас никто не держит в руках!)
+        const gunHeld = state.anim && state.anim.type === 'shot';
+        if (!gunHeld) {
+          g.save();
+          const gx = w * 0.5;
+          const gy = tableY + 54;
+          // Тень на сукне
+          g.fillStyle = 'rgba(0,0,0,0.45)';
+          g.beginPath();
+          g.ellipse(gx + 5, gy + 12, 46, 15, 0.08, 0, Math.PI * 2);
+          g.fill();
+
+          const spinWobble = state.cylSpinVel > 0.5 ? Math.sin(state.time * 36) * 0.06 : 0;
+          drawSideRevolver(g, gx - 6, gy, 1.05, 0.12 + spinWobble, false, 0, 0);
+          g.restore();
+        }
+
+        // --- ВОДКА СЛЕВА НА СТОЛЕ ---
+        drawVodkaProp(g, w, h, tableY);
+
+        // --- СИГАРЕТЫ, ПЕПЕЛЬНИЦА И ЗАЖИГАЛКА СПРАВА НА СТОЛЕ ---
+        drawSmokeProp(g, w, h, tableY);
+      }
+
+      function drawVodkaProp(g, w, h, tableY) {
+        const bx = Math.max(58, w * 0.11);
+        const by = tableY + 72;
+        const hover = state.hoveredDeskItem === 'vodka';
+        const drinking = state.sideAnim && state.sideAnim.type === 'vodka';
+
+        g.save();
+        if (hover) {
+          g.shadowColor = 'rgba(130, 230, 195, 0.75)';
+          g.shadowBlur = 18;
+        }
+
+        // Тень под бутылкой и стопкой
+        g.fillStyle = 'rgba(0,0,0,0.5)';
+        g.beginPath();
+        g.ellipse(bx - 10, by + 16, 30, 10, 0, 0, Math.PI * 2);
+        g.ellipse(bx + 34, by + 22, 16, 6, 0, 0, Math.PI * 2);
+        g.fill();
+
+        // Бутылка водки «УДАЧА 40°»
+        const liquidRatio = state.player.vodkaLeft / 6;
+        g.save();
+        g.translate(bx - 10, by + 12);
+
+        // Стеклянный корпус
+        g.fillStyle = 'rgba(185, 225, 215, 0.22)';
+        g.strokeStyle = 'rgba(210, 245, 235, 0.55)';
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.moveTo(-17, 0);
+        g.lineTo(-17, -56);
+        g.quadraticCurveTo(-17, -72, -7, -80);
+        g.lineTo(-7, -104);
+        g.lineTo(7, -104);
+        g.lineTo(7, -80);
+        g.quadraticCurveTo(17, -72, 17, -56);
+        g.lineTo(17, 0);
+        g.closePath();
+        g.fill();
+        g.stroke();
+
+        // Уровень жидкости внутри бутылки
+        if (liquidRatio > 0) {
+          const lh = 56 * liquidRatio;
+          g.fillStyle = 'rgba(215, 245, 240, 0.28)';
+          g.fillRect(-15, -lh, 30, lh);
+        }
+
+        // Пробка
+        g.fillStyle = '#a8342a';
+        g.fillRect(-8, -110, 16, 8);
+
+        // Винтажная этикетка
+        g.fillStyle = '#ebe1cf';
+        g.fillRect(-14, -50, 28, 30);
+        g.strokeStyle = '#993228';
+        g.lineWidth = 1;
+        g.strokeRect(-12, -48, 24, 26);
+        g.fillStyle = '#8f251c';
+        g.font = '700 7px Oswald, sans-serif';
+        g.textAlign = 'center';
+        g.fillText('УДАЧА', 0, -37);
+        g.fillStyle = '#24201d';
+        g.font = '600 8px Inter, sans-serif';
+        g.fillText('40°', 0, -26);
+
+        // Блик на стекле
+        g.strokeStyle = 'rgba(255,255,255,0.45)';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(-11, -55);
+        g.lineTo(-11, -8);
+        g.stroke();
+        g.restore();
+
+        // Гранёная стопка (исчезает со стола, пока игрок её пьёт!)
+        if (!drinking) {
+          g.save();
+          g.translate(bx + 34, by + 20);
+          g.fillStyle = 'rgba(205, 235, 230, 0.25)';
+          g.strokeStyle = 'rgba(225, 250, 245, 0.6)';
+          g.lineWidth = 1.4;
+          g.beginPath();
+          g.moveTo(-11, -24);
+          g.lineTo(11, -24);
+          g.lineTo(8, 0);
+          g.lineTo(-8, 0);
+          g.closePath();
+          g.fill();
+          g.stroke();
+
+          // Водка внутри стопки
+          if (state.player.vodkaLeft > 0) {
+            g.fillStyle = 'rgba(225, 252, 250, 0.36)';
+            g.beginPath();
+            g.moveTo(-9.5, -17);
+            g.lineTo(9.5, -17);
+            g.lineTo(7.5, -2);
+            g.lineTo(-7.5, -2);
+            g.closePath();
+            g.fill();
+          }
+          g.restore();
+        }
+
+        if (hover) {
+          g.shadowBlur = 0;
+          g.font = '600 12px Inter, sans-serif';
+          g.fillStyle = '#d6fff0';
+          g.textAlign = 'center';
+          g.fillText('🥃 Выпить (+100% удачи*)', bx + 8, by - 108);
+        }
+        g.restore();
+      }
+
+      function drawSmokeProp(g, w, h, tableY) {
+        const sx = Math.min(w - 64, w * 0.89);
+        const sy = tableY + 76;
+        const hover = state.hoveredDeskItem === 'smoke';
+
+        g.save();
+        if (hover) {
+          g.shadowColor = 'rgba(245, 175, 95, 0.78)';
+          g.shadowBlur = 18;
+        }
+
+        // Тень
+        g.fillStyle = 'rgba(0,0,0,0.5)';
+        g.beginPath();
+        g.ellipse(sx, sy + 14, 46, 12, 0, 0, Math.PI * 2);
+        g.fill();
+
+        // Стеклянная пепельница
+        g.save();
+        g.translate(sx - 24, sy + 10);
+        g.fillStyle = 'rgba(70, 74, 78, 0.65)';
+        g.strokeStyle = 'rgba(190, 195, 200, 0.4)';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.ellipse(0, 0, 22, 10, 0, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+        // Пепел внутри
+        g.fillStyle = '#4a4745';
+        g.beginPath();
+        g.ellipse(0, 1, 14, 5.5, 0, 0, Math.PI * 2);
+        g.fill();
+        // Окурок
+        g.strokeStyle = '#d9cfc0';
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(-6, 1);
+        g.lineTo(10, -4);
+        g.stroke();
+        g.strokeStyle = '#c47b3b';
+        g.beginPath();
+        g.moveTo(5, -2.5);
+        g.lineTo(10, -4);
+        g.stroke();
+        g.restore();
+
+        // Пачка сигарет
+        g.save();
+        g.translate(sx + 16, sy - 4);
+        g.rotate(0.14);
+        g.fillStyle = '#8b241e';
+        g.strokeStyle = '#240b09';
+        g.lineWidth = 1.4;
+        g.beginPath();
+        g.roundRect(-16, -24, 30, 42, 3);
+        g.fill();
+        g.stroke();
+        // Белая верхняя полоса и торчащая сигарета
+        g.fillStyle = '#ece3d5';
+        g.fillRect(-15, -10, 28, 12);
+        g.fillStyle = '#d4a359';
+        g.fillRect(-6, -33, 5, 10);
+        g.fillStyle = '#f2ece2';
+        g.fillRect(-6, -26, 5, 4);
+        g.restore();
+
+        // Латунная зажигалка
+        g.save();
+        g.translate(sx + 44, sy + 6);
+        g.rotate(-0.18);
+        const brGrad = g.createLinearGradient(-8, -16, 8, 12);
+        brGrad.addColorStop(0, '#e3be76');
+        brGrad.addColorStop(0.5, '#9e7a3c');
+        brGrad.addColorStop(1, '#5e451e');
+        g.fillStyle = brGrad;
+        g.strokeStyle = '#291e0c';
+        g.lineWidth = 1.2;
+        g.beginPath();
+        g.roundRect(-8, -15, 16, 26, 2);
+        g.fill();
+        g.stroke();
+        g.beginPath();
+        g.moveTo(-8, -5);
+        g.lineTo(8, -5);
+        g.stroke();
+        g.restore();
+
+        if (hover) {
+          g.shadowBlur = 0;
+          g.font = '600 12px Inter, sans-serif';
+          g.fillStyle = '#ffe5c2';
+          g.textAlign = 'center';
+          g.fillText('🚬 Закурить', sx + 4, sy - 42);
+        }
+        g.restore();
+      }
+
+      /* ============================================================================
+         13. АНИМАЦИИ ОТ ПЕРВОГО ЛИЦА (ВЫСТРЕЛ ИГРОКА, ВОДКА, СИГАРЕТА)
+      ============================================================================ */
+      function drawPlayerFirstPersonRevolver(g, w, h) {
+        if (!state.anim || state.anim.type !== 'shot' || !state.anim.isPlayer) return;
+        const anim = state.anim;
+        const cur = anim.phases[anim.phaseIdx];
+        const p = clamp(anim.phaseTime / cur.dur, 0, 1);
+
+        const aimProg = cur.name === 'aim' ? easeOutCubic(p) : 1;
+        const recoil = (cur.name === 'fire' && anim.firedResult === 'live')
+          ? Math.sin(Math.min(1, p * 3) * Math.PI) * 54
+          : (cur.name === 'fire' ? Math.sin(Math.min(1, p * 5) * Math.PI) * 9 : 0);
+
+        const muzzleFlash = (cur.name === 'fire' && anim.firedResult === 'live' && p < 0.28)
+          ? (1 - p / 0.28)
+          : 0;
+
+        // Дрожь руки игрока (усиливается водкой и опасностью, ослабляется сигаретой)
+        const danger = getRemainingBullets() / getRemainingChambers();
+        const calmMult = state.player.calmTurns > 0 ? 0.5 : 1.0;
+        const shakeAmp = (2.5 + danger * 7 + state.player.drunk * 3.8) * calmMult;
+        const tx = Math.sin(state.time * 24) * shakeAmp * 0.5 + (Math.random() - 0.5) * shakeAmp;
+        const ty = Math.cos(state.time * 21) * shakeAmp * 0.5 + (Math.random() - 0.5) * shakeAmp;
+
+        if (anim.isSelf) {
+          // ВЫСТРЕЛ В СЕБЯ ОТ ПЕРВОГО ЛИЦА:
+          // Крупный детализированный револьвер поднимается снизу-справа и поворачивается дулом к краю экрана / виску игрока!
+          const startX = w * 0.68;
+          const startY = h * 1.15;
+          const endX = w * 0.72 + tx + recoil * 0.7;
+          const endY = h * 0.56 + ty - recoil * 0.45;
+
+          const gx = lerp(startX, endX, aimProg);
+          const gy = lerp(startY, endY, aimProg);
+          const rot = lerp(0.55, -0.14, aimProg) + recoil * 0.008;
+          const sc = clamp(Math.min(w, h) / 215, 1.8, 3.0);
+
+          g.save();
+          // Кисть и пальцы от первого лица
+          g.translate(gx, gy);
+          g.rotate(rot);
+
+          // Предплечье уходит в правый нижний угол
+          g.strokeStyle = '#1b1718';
+          g.lineWidth = 42 * (sc * 0.5);
+          g.lineCap = 'round';
+          g.beginPath();
+          g.moveTo(22 * sc, 34 * sc);
+          g.lineTo(95 * sc, 110 * sc);
+          g.stroke();
+
+          // Ладонь на рукояти
+          g.fillStyle = '#c4987b';
+          g.strokeStyle = '#3b2419';
+          g.lineWidth = 2.5;
+          g.beginPath();
+          g.ellipse(22 * sc, 24 * sc, 15 * sc, 18 * sc, -0.35, 0, Math.PI * 2);
+          g.fill();
+          g.stroke();
+
+          // Револьвер (дуло направлено влево-вверх, к виску игрока)
+          drawSideRevolver(g, 0, 0, sc, 0, true, state.hammerAngle, muzzleFlash);
+          g.restore();
+        } else {
+          // ВЫСТРЕЛ В КОНКРЕТНОГО NPC ОТ ПЕРВОГО ЛИЦА:
+          const targetNpc = getNpcById(anim.targetId);
+          const targetX = targetNpc ? targetNpc.screenX : w * 0.5;
+          const targetY = targetNpc ? targetNpc.headY + 12 : h * 0.4;
+
+          const drift = getDrunkAimOffset();
+          const aimX = lerp(w * 0.55, lerp(w * 0.5, targetX, 0.62) + drift.x * 0.7, aimProg) + tx;
+          const aimY = lerp(h * 1.15, h * 0.77 + drift.y * 0.5, aimProg) + ty + recoil;
+
+          const angleToTarget = Math.atan2(targetY - aimY, targetX - aimX);
+          const lean = clamp((targetX - w * 0.5) / (w * 0.5), -1, 1);
+
+          g.save();
+          g.translate(aimX, aimY);
+          g.rotate(lean * 0.28 + (angleToTarget + Math.PI / 2) * 0.25);
+
+          const sc = clamp(Math.min(w, h) / 360, 1.0, 1.55);
+          g.scale(sc, sc);
+
+          // Предплечье и кисть снизу
+          g.fillStyle = '#191618';
+          g.beginPath();
+          g.moveTo(-28, 165);
+          g.lineTo(-22, 48);
+          g.lineTo(24, 48);
+          g.lineTo(34, 165);
+          g.closePath();
+          g.fill();
+
+          // Перспектива револьвера со спины (смотрим вдоль ствола на цель!)
+          // Ствол, уходящий вдаль
+          const barGrad = g.createLinearGradient(-12, -92, 12, -10);
+          barGrad.addColorStop(0, '#2a2e34');
+          barGrad.addColorStop(0.5, '#727a84');
+          barGrad.addColorStop(1, '#31363d');
+          g.fillStyle = barGrad;
+          g.strokeStyle = '#111316';
+          g.lineWidth = 2;
+          g.beginPath();
+          g.moveTo(-8, -96);
+          g.lineTo(8, -96);
+          g.lineTo(13, -18);
+          g.lineTo(-13, -18);
+          g.closePath();
+          g.fill();
+          g.stroke();
+
+          // Мушка на конце ствола
+          g.fillStyle = '#1b1d21';
+          g.fillRect(-2.5, -105, 5, 10);
+
+          // Барабан сзади
+          g.fillStyle = '#535962';
+          g.beginPath();
+          g.ellipse(0, -10, 26, 20, 0, 0, Math.PI * 2);
+          g.fill();
+          g.stroke();
+
+          // Задняя рама и целик
+          g.fillStyle = '#383d44';
+          g.beginPath();
+          g.roundRect(-14, -18, 28, 42, 5);
+          g.fill();
+          g.stroke();
+
+          // Взводящийся курок (вид сзади!)
+          const cockShift = state.hammerAngle * 14;
+          g.fillStyle = '#9aa3ad';
+          g.beginPath();
+          g.roundRect(-5, -12 + cockShift, 10, 16, 3);
+          g.fill();
+          g.stroke();
+
+          // Пальцы и кисть на рукояти
+          g.fillStyle = '#c4987b';
+          g.strokeStyle = '#3c251a';
+          g.lineWidth = 2;
+          g.beginPath();
+          g.ellipse(0, 42, 24, 28, 0, 0, Math.PI * 2);
+          g.fill();
+          g.stroke();
+          // Большой палец
+          g.beginPath();
+          g.ellipse(-18, 24, 9, 14, 0.3, 0, Math.PI * 2);
+          g.fill();
+          g.stroke();
+
+          // Яркая вспышка выстрела спереди ствола
+          if (muzzleFlash > 0.05) {
+            const fr = 48 + muzzleFlash * 60;
+            const fg = g.createRadialGradient(0, -102, 5, 0, -102, fr);
+            fg.addColorStop(0, 'rgba(255,255,245,1)');
+            fg.addColorStop(0.4, `rgba(255,195,70,${muzzleFlash})`);
+            fg.addColorStop(1, 'rgba(255,70,10,0)');
+            g.fillStyle = fg;
+            g.beginPath();
+            g.arc(0, -102, fr, 0, Math.PI * 2);
+            g.fill();
+          }
+          g.restore();
+
+          // Прицел на самом NPC во время прицеливания
+          if (targetNpc && (cur.name === 'aim' || cur.name === 'cock')) {
+            drawTargetReticle(g, targetNpc.screenX, targetNpc.headY + 10, targetNpc.scale, true);
+          }
+        }
+      }
+
+      // Анимация распития стопки водки и затяжки сигареты на переднем плане
+      function drawSideActionOverlay(g, w, h) {
+        if (!state.sideAnim) return;
+        const sa = state.sideAnim;
+        const p = clamp(sa.time / sa.dur, 0, 1);
+
+        if (sa.type === 'vodka') {
+          // Стопка поднимается к «рту» в центр-низ экрана, опрокидывается и уходит назад
+          let lift = 0;
+          let tilt = 0;
+          if (p < 0.35) {
+            lift = easeOutCubic(p / 0.35);
+          } else if (p < 0.68) {
+            lift = 1;
+            tilt = easeInOutQuad((p - 0.35) / 0.33);
+          } else {
+            lift = 1 - easeInOutQuad((p - 0.68) / 0.32);
+            tilt = 1 - easeInOutQuad((p - 0.68) / 0.32);
+          }
+
+          const gx = lerp(w * 0.16, w * 0.48, lift);
+          const gy = lerp(h * 0.96, h * 0.64, lift);
+
+          g.save();
+          g.translate(gx, gy);
+          g.rotate(tilt * 1.15);
+          const sc = clamp(Math.min(w, h) / 360, 1.0, 1.6);
+          g.scale(sc, sc);
+
+          // Рука, держащая стопку
+          g.fillStyle = '#c4987b';
+          g.strokeStyle = '#3b2419';
+          g.lineWidth = 2;
+          g.beginPath();
+          g.ellipse(-28, 12, 22, 16, -0.2, 0, Math.PI * 2);
+          g.fill();
+          g.stroke();
+
+          // Крупная гранёная стопка
+          g.fillStyle = 'rgba(205, 240, 235, 0.32)';
+          g.strokeStyle = 'rgba(235, 255, 250, 0.78)';
+          g.lineWidth = 2.2;
+          g.beginPath();
+          g.moveTo(-26, -42);
+          g.lineTo(26, -42);
+          g.lineTo(19, 24);
+          g.lineTo(-19, 24);
+          g.closePath();
+          g.fill();
+          g.stroke();
+
+          // Грани
+          g.strokeStyle = 'rgba(255,255,255,0.28)';
+          g.lineWidth = 1.2;
+          g.beginPath();
+          g.moveTo(-10, -40); g.lineTo(-7, 22);
+          g.moveTo(10, -40); g.lineTo(7, 22);
+          g.stroke();
+
+          // Жидкость убывает при опрокидывании
+          const liq = Math.max(0, 1 - tilt * 1.15);
+          if (liq > 0.05) {
+            const topY = lerp(20, -28, liq);
+            g.fillStyle = 'rgba(225, 255, 252, 0.42)';
+            g.beginPath();
+            g.moveTo(-22, topY);
+            g.lineTo(22, topY);
+            g.lineTo(18, 22);
+            g.lineTo(-18, 22);
+            g.closePath();
+            g.fill();
+          }
+          g.restore();
+        } else if (sa.type === 'smoke') {
+          // 1. В первой фазе появляется зажигалка с живым пламенем
+          const showCig = p < 0.18 ? easeOutCubic(p / 0.18) : (p > 0.82 ? 1 - easeInOutQuad((p - 0.82) / 0.18) : 1);
+          const inhaleGlow = (p > 0.3 && p < 0.62) ? Math.sin(((p - 0.3) / 0.32) * Math.PI) : 0;
+
+          const cx = lerp(w * 0.84, w * 0.60, showCig);
+          const cy = lerp(h * 1.06, h * 0.74, showCig);
+
+          g.save();
+          // Сигарета между пальцами
+          g.translate(cx, cy);
+          g.rotate(-0.34);
+
+          // Пальцы
+          g.fillStyle = '#c4987b';
+          g.strokeStyle = '#3b2419';
+          g.lineWidth = 2;
+          g.beginPath();
+          g.ellipse(42, 16, 26, 13, 0.25, 0, Math.PI * 2);
+          g.fill();
+          g.stroke();
+
+          // Фильтр
+          g.fillStyle = '#c9823c';
+          g.fillRect(24, -6, 36, 12);
+          // Бумага сигареты
+          g.fillStyle = '#efe9df';
+          g.fillRect(-52, -6, 76, 12);
+          // Пепел на конце
+          g.fillStyle = '#4a4643';
+          g.fillRect(-62, -6, 10, 12);
+
+          // Тлеющий оранжевый уголёк (разгорается при затяжке!)
+          const emberIntensity = 0.55 + inhaleGlow * 0.45;
+          g.fillStyle = `rgba(255, ${Math.round(90 + inhaleGlow * 100)}, 20, ${emberIntensity})`;
+          g.fillRect(-56, -6, 7, 12);
+
+          const eRad = 18 + inhaleGlow * 28;
+          const eg = g.createRadialGradient(-55, 0, 2, -55, 0, eRad);
+          eg.addColorStop(0, `rgba(255, 190, 70, ${0.7 + inhaleGlow * 0.3})`);
+          eg.addColorStop(0.5, `rgba(255, 80, 15, ${0.35 + inhaleGlow * 0.35})`);
+          eg.addColorStop(1, 'rgba(255, 50, 0, 0)');
+          g.fillStyle = eg;
+          g.beginPath();
+          g.arc(-55, 0, eRad, 0, Math.PI * 2);
+          g.fill();
+          g.restore();
+
+          // 2. Зажигалка с пламенем (пока подкуривает: p от 0.1 до 0.5)
+          if (p > 0.08 && p < 0.52) {
+            const lp = p < 0.2 ? (p - 0.08) / 0.12 : (p > 0.4 ? 1 - (p - 0.4) / 0.12 : 1);
+            const lx = w * 0.53;
+            const ly = lerp(h * 1.1, h * 0.80, easeOutCubic(lp));
+
+            g.save();
+            g.translate(lx, ly);
+            // Корпус латунной зажигалки
+            g.fillStyle = '#b48c46';
+            g.strokeStyle = '#2d200a';
+            g.lineWidth = 2;
+            g.beginPath();
+            g.roundRect(-18, 0, 36, 56, 4);
+            g.fill();
+            g.stroke();
+            // Откинутая крышка
+            g.save();
+            g.translate(-18, 0);
+            g.rotate(-1.9);
+            g.fillStyle = '#997434';
+            g.fillRect(0, -18, 36, 18);
+            g.strokeRect(0, -18, 36, 18);
+            g.restore();
+            // Ветрозащита
+            g.fillStyle = '#757b84';
+            g.fillRect(-10, -16, 20, 16);
+
+            // Живое пламя после чирканья (p > 0.22)
+            if (p > 0.21) {
+              const flH = 34 + Math.sin(state.time * 42) * 5;
+              const flSway = Math.sin(state.time * 28) * 3;
+              // Ореол пламени
+              const fg = g.createRadialGradient(flSway, -28, 3, flSway, -28, 48);
+              fg.addColorStop(0, 'rgba(255, 220, 120, 0.65)');
+              fg.addColorStop(1, 'rgba(255, 110, 20, 0)');
+              g.fillStyle = fg;
+              g.beginPath();
+              g.arc(flSway, -28, 48, 0, Math.PI * 2);
+              g.fill();
+
+              // Внешний оранжевый язык
+              g.fillStyle = '#ff9922';
+              g.beginPath();
+              g.moveTo(0, -16);
+              g.quadraticCurveTo(-11, -28, flSway, -16 - flH);
+              g.quadraticCurveTo(11, -28, 0, -16);
+              g.fill();
+
+              // Белое ядро
+              g.fillStyle = '#fff5cc';
+              g.beginPath();
+              g.moveTo(0, -17);
+              g.quadraticCurveTo(-5, -24, flSway * 0.5, -17 - flH * 0.55);
+              g.quadraticCurveTo(5, -24, 0, -17);
+              g.fill();
+            }
+            g.restore();
+          }
+        }
+      }
+
+      /* ============================================================================
+         14. ВИДЖЕТ ВРАЩАЮЩЕГОСЯ МЕТАЛЛИЧЕСКОГО БАРАБАНА (В УГЛУ ХОЛСТА)
+      ============================================================================ */
+      function drawCylinderWidget(g, w, h) {
+        if (state.phase === 'lobby') return;
+        const r = clamp(Math.min(w, h) * 0.068, 28, 44);
+        const cx = w - r - 18;
+        const cy = r + 18;
+
+        g.save();
+        g.translate(cx, cy);
+
+        // Тёмная подложка виджета
+        g.fillStyle = 'rgba(12, 10, 12, 0.72)';
+        g.strokeStyle = 'rgba(217, 167, 90, 0.35)';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.arc(0, 0, r + 8, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+
+        // Треугольник-указатель активной верхней каморы
+        g.fillStyle = '#e8483c';
+        g.beginPath();
+        g.moveTo(0, -r - 2);
+        g.lineTo(-5, -r - 10);
+        g.lineTo(5, -r - 10);
+        g.closePath();
+        g.fill();
+
+        // Вращающийся корпус барабана
+        g.save();
+        g.rotate(state.cylAngle);
+
+        const mGrad = g.createRadialGradient(-r * 0.3, -r * 0.3, 4, 0, 0, r);
+        mGrad.addColorStop(0, '#9ea6b2');
+        mGrad.addColorStop(0.55, '#525862');
+        mGrad.addColorStop(1, '#23262c');
+        g.fillStyle = mGrad;
+        g.strokeStyle = '#101215';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(0, 0, r, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+
+        // 6 камор (показываем, какие уже были прощёлканы — без спойлера, где патрон!)
+        for (let i = 0; i < 6; i++) {
+          const ang = -Math.PI / 2 + (i * Math.PI * 2) / 6;
+          const hx = Math.cos(ang) * (r * 0.58);
+          const hy = Math.sin(ang) * (r * 0.58);
+          const hr = r * 0.21;
+
+          // Вычисляем, была ли эта камора уже проверена (пустая после щелчка)
+          const stepsBehind = (state.currentChamber - i + 6) % 6;
+          const isChecked = stepsBehind > 0 && stepsBehind <= state.firedCount;
+
+          g.fillStyle = isChecked ? '#0c0d10' : '#2a241c';
+          g.strokeStyle = isChecked ? 'rgba(255,255,255,0.12)' : 'rgba(217,167,90,0.45)';
+          g.lineWidth = 1.4;
+          g.beginPath();
+          g.arc(hx, hy, hr, 0, Math.PI * 2);
+          g.fill();
+          g.stroke();
+
+          // Неизвестная камора помечена тусклой точкой «?» (скрытый статус)
+          if (!isChecked) {
+            g.fillStyle = 'rgba(217, 167, 90, 0.38)';
+            g.beginPath();
+            g.arc(hx, hy, hr * 0.36, 0, Math.PI * 2);
+            g.fill();
+          }
+        }
+
+        // Центральная ось барабана
+        g.fillStyle = '#1c1f24';
+        g.strokeStyle = '#8b939e';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.arc(0, 0, r * 0.2, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+        g.restore();
+
+        // Подпись под барабаном
+        g.fillStyle = '#d9cfc2';
+        g.font = '600 10px Inter, sans-serif';
+        g.textAlign = 'center';
+        g.fillText(`${getRemainingChambers()} из 6`, 0, r + 21);
+        g.restore();
+      }
+
+      /* ============================================================================
+         15. ЧАСТИЦЫ, СВЕТ, ВИЗУАЛЬНЫЕ ЭФФЕКТЫ ОПЬЯНЕНИЯ И ГЛАВНЫЙ ЦИКЛ
+      ============================================================================ */
+      function drawParticles(g, w, h) {
+        // Пыль в луче лампы
+        const swayX = Math.sin(state.lampAngle) * w * 0.25;
+        for (const d of state.dust) {
+          const px = d.x * w;
+          const py = d.y * h;
+          const distFromCone = Math.abs(px - (w * 0.5 + swayX * (py / h)));
+          const inLight = clamp(1 - distFromCone / (w * 0.34), 0.1, 1);
+          g.fillStyle = `rgba(255, 224, 168, ${d.alpha * inLight})`;
+          g.beginPath();
+          g.arc(px, py, d.r, 0, Math.PI * 2);
+          g.fill();
+        }
+
+        // Клубы сигаретного и порохового дыма (красиво подсвечиваются конусом лампы!)
+        for (const s of state.smoke) {
+          const lifeP = s.life / s.maxLife;
+          const a = s.alpha * Math.sin(lifeP * Math.PI);
+          const distFromCone = Math.abs(s.x - (w * 0.5 + swayX * (s.y / h)));
+          const warm = clamp(1 - distFromCone / (w * 0.36), 0, 1);
+          const rCol = Math.round(lerp(155, 245, warm));
+          const gCol = Math.round(lerp(158, 215, warm));
+          const bCol = Math.round(lerp(165, 175, warm));
+
+          const sg = g.createRadialGradient(s.x, s.y, 1, s.x, s.y, s.r);
+          sg.addColorStop(0, `rgba(${rCol}, ${gCol}, ${bCol}, ${a})`);
+          sg.addColorStop(1, `rgba(${rCol}, ${gCol}, ${bCol}, 0)`);
+          g.fillStyle = sg;
+          g.beginPath();
+          g.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          g.fill();
+        }
+
+        // Искры зажигалки / выстрела
+        for (const sp of state.sparks) {
+          const a = 1 - sp.life / sp.maxLife;
+          g.fillStyle = sp.color;
+          g.globalAlpha = a;
+          g.beginPath();
+          g.arc(sp.x, sp.y, 2.2, 0, Math.PI * 2);
+          g.fill();
+        }
+        g.globalAlpha = 1;
+      }
+
+      // Рендерим всю сцену на целевой контекст (offCtx), затем накладываем камеру и эффекты опьянения на основной ctx
+      function renderSceneTo(g, w, h) {
+        const tableY = h * 0.65;
+        g.clearRect(0, 0, w, h);
+
+        drawRoomAndLamp(g, w, h);
+
+        // NPC напротив
+        for (const npc of state.npcs) {
+          drawNpc(g, npc, w, h, tableY);
+        }
+
+        // Стол, револьвер в центре, водка и сигареты
+        drawTableAndProps(g, w, h, tableY);
+
+        // Рука NPC с револьвером (поверх стола и голов!)
+        drawNpcRevolverAction(g, w, h, tableY);
+
+        // Частицы пыли, дыма и искр
+        drawParticles(g, w, h);
+
+        // Револьвер игрока от первого лица
+        drawPlayerFirstPersonRevolver(g, w, h);
+
+        // Стопка водки / сигарета с зажигалкой на переднем плане
+        drawSideActionOverlay(g, w, h);
+      }
+
+      function render() {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        if (w <= 0 || h <= 0) return;
+
+        // 1. Рисуем чистую сцену в оффскрин-буфер
+        renderSceneTo(offCtx, w, h);
+
+        // 2. Композиция на видимый холст с тряской, наклоном и ДВОЕНИЕМ ОТ ВОДКИ!
+        ctx.clearRect(0, 0, w, h);
+
+        const drunk = state.player.drunk;
+        // Покачивание и «вертолёты» камеры от водки
+        const swayX = drunk > 0 ? Math.sin(state.time * 1.35) * drunk * 7.5 : 0;
+        const swayY = drunk > 0 ? Math.cos(state.time * 1.85) * drunk * 5.0 - state.hiccupKick * 14 : 0;
+        const swayRot = drunk > 0 ? Math.sin(state.time * 0.95) * drunk * 0.017 : 0;
+        const zoom = 1 + (drunk > 0 ? drunk * 0.018 : 0);
+
+        // Тряска от выстрела / щелчка
+        const shX = state.shake > 0 ? (Math.random() - 0.5) * state.shake : 0;
+        const shY = state.shake > 0 ? (Math.random() - 0.5) * state.shake : 0;
+
+        ctx.save();
+        ctx.translate(w * 0.5 + swayX + shX, h * 0.5 + swayY + shY);
+        ctx.rotate(swayRot);
+        ctx.scale(zoom, zoom);
+        ctx.drawImage(offCanvas, -w * 0.5, -h * 0.5, w, h);
+
+        // Эффект ДВОЕНИЯ В ГЛАЗАХ (ghosting + лёгкий хроматический сдвиг) при опьянении >= 1
+        if (drunk >= 1) {
+          const split = (drunk * 3.8) * (0.7 + 0.3 * Math.sin(state.time * 2.3));
+          const ghostAlpha = clamp(0.11 + drunk * 0.055, 0, 0.36);
+
+          ctx.globalAlpha = ghostAlpha;
+          ctx.drawImage(offCanvas, -w * 0.5 - split, -h * 0.5 + split * 0.25, w, h);
+          ctx.drawImage(offCanvas, -w * 0.5 + split, -h * 0.5 - split * 0.25, w, h);
+          ctx.globalAlpha = 1;
+        }
+        ctx.restore();
+
+        // 3. Атмосферная виньетка (становится темнее и «мутнее» при опьянении)
+        const vigInner = Math.max(w, h) * (0.34 - drunk * 0.025);
+        const vigOuter = Math.max(w, h) * 0.72;
+        const vig = ctx.createRadialGradient(w * 0.5, h * 0.45, Math.max(20, vigInner), w * 0.5, h * 0.5, vigOuter);
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, `rgba(4, 3, 5, ${clamp(0.62 + drunk * 0.065, 0.62, 0.92)})`);
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, w, h);
+
+        // Мягкий зеленовато-мутный ореол по краям от сильного опьянения
+        if (drunk >= 2) {
+          const dVig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.26, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
+          dVig.addColorStop(0, 'rgba(0,0,0,0)');
+          dVig.addColorStop(1, `rgba(25, 75, 55, ${(drunk - 1.5) * 0.065})`);
+          ctx.fillStyle = dVig;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // 4. Вспышка выстрела на весь экран
+        if (state.flashAlpha > 0.01) {
+          ctx.fillStyle = `rgba(255, 228, 175, ${state.flashAlpha * 0.55})`;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // 5. Алая вспышка ранения игрока
+        if (state.bloodFlash > 0.01) {
+          const bg = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.15, w * 0.5, h * 0.5, Math.max(w, h) * 0.68);
+          bg.addColorStop(0, `rgba(180, 20, 15, ${state.bloodFlash * 0.18})`);
+          bg.addColorStop(1, `rgba(145, 10, 10, ${state.bloodFlash * 0.78})`);
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // 6. Виджет металлического барабана рисуем чётко поверх эффектов
+        drawCylinderWidget(ctx, w, h);
+      }
+
+      /* ============================================================================
+         16. ЗАПУСК ИГРОВОГО ЦИКЛА
+      ============================================================================ */
+      let lastTime = 0;
+      function gameLoop(ts) {
+        if (!lastTime) lastTime = ts;
+        const dt = Math.min(0.05, (ts - lastTime) / 1000);
+        lastTime = ts;
+
+        update(dt);
+        render();
+        requestAnimationFrame(gameLoop);
+      }
+
+      window.onload = function () {
+        initDustParticles();
+        resizeCanvas();
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>

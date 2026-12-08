@@ -1,0 +1,6 @@
+{
+  "name": "Русская Рулетка: Подпольный Стол",
+  "description": "Реалистичная нуарная русская рулетка с тактическими предметами, наручниками, реалистичными ранениями и сетевым мультиплеером.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
